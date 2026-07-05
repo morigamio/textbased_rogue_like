@@ -25,6 +25,7 @@ enum class Tile {
 	Weapon,
 	Armor,
 	Consumable,
+	Chest
 };
 
 struct TileInfo {
@@ -55,6 +56,8 @@ inline TileInfo getTileInfo(Tile tile) {
 	case Tile::Tree: return TileInfo{ "&", 22, 0, false };
 	case Tile::Weapon: return TileInfo{ "!", 15, 0, true }; // base color is white, gets recolored based on weapon rarity
 	case Tile::Armor: return TileInfo{ "]", 15, 0, true }; // same as above
+	case Tile::Consumable: return TileInfo{ "%", 15, 0, true }; // same as above, color depends on item: mana=blue, hp=red
+	case Tile::Chest: return TileInfo{ "0", 94, 0, true };
 	default: return TileInfo{ " ", 7, 0, false };
 	}
 }

@@ -29,7 +29,7 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="design.txt" />
-    <Text Include="resources\weapons\weapons.txt" />
+    <Text Include="resources\weapons\weapons.json" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\AnsiCommands.h">
@@ -60,6 +60,12 @@
       <Filter>Headerdateien</Filter>
     </ClInclude>
     <ClInclude Include="src\external\nlohmann\json.hpp">
+      <Filter>Headerdateien</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Inventory.h">
+      <Filter>Headerdateien</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Item.h">
       <Filter>Headerdateien</Filter>
     </ClInclude>
   </ItemGroup>
