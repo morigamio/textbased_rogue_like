@@ -1,6 +1,10 @@
-{
-"name":"Great Firesword",
-"dmg":10,
-"element":"fire",
-"hands":2
-}
+[
+    {
+        "id": 1,
+        "name": "Rusty Shortsword",
+        "description": "Better than bare hands.",
+        "weight": 3,
+        "damage": 4,
+        "rarity": "common"
+    }
+]

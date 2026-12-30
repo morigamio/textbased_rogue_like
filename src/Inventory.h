@@ -1,60 +1,49 @@
 #pragma once
-#include <string>
+
 #include <map>
-#include "Item.h"
+#include <string>
+#include <variant>
 
-using namespace std;
+enum class Rarity { Common, Uncommon, Rare, Epic, Legendary };
 
-struct InventorySlot
-{
-	Item m_item;
-	int m_quantity;
-
-	InventorySlot(Item item) {
-		m_item = item;
-		m_quantity = 1;
-	};
+struct Weapon {
+    int damage;
+    Rarity rarity;
 };
 
-class Inventory
-{
-	int m_currentWeight;
-	map<int, InventorySlot> m_inventory; // key is item id
+struct Armor {
+    int armor;
+    Rarity rarity;
+};
 
+struct Potion {
+    int health;
+    int mana;
+};
+
+struct Item {
+    int id;
+    std::string name;
+    std::string description;
+    int weight;
+    std::variant<Weapon, Armor, Potion> kind;
+};
+
+class Inventory {
 public:
+    void add(const Item& item) {
+        ++slots.try_emplace(item.id, item).first->second.quantity;
+        totalWeight += item.weight;
+    }
 
-	Inventory()
-	{
-		m_currentWeight = 0;
-	}
+    int weight() const { return totalWeight; }
 
-	void addItem(Item item) {
-		// if already exists, increase quantity
-		if (m_inventory.find(item.id) != m_inventory.end()) {
-			m_inventory[item.id].m_quantity++;
-			return;
-		}
-		// otherwise add
-		else {
-			m_inventory.insert({ item.id, InventorySlot(item) });
-		}
+private:
+    struct Slot {
+        Item item;
+        int quantity = 0;
+    };
 
-		m_currentWeight += item.weight;
-	}
-
-	void removeItem(int id) {
-		if (m_inventory.find(id) == m_inventory.end()) {
-			return;
-		}
-		m_inventory[id].m_quantity--;
-		m_currentWeight -= m_inventory[id].m_item.weight;
-		// if quantity is 0, remove from inventory
-		if (m_inventory[id].m_quantity == 0) {
-			m_inventory.erase(id);
-		}
-	}
-
-	Item getItem(int id) {
-		return m_inventory[id].m_item;
-	}
+    std::map<int, Slot> slots;
+    int totalWeight = 0;
 };
