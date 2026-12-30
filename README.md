@@ -1,9 +1,8 @@
 # textbased_rogue_like
 
-A story-driven, turn-based RPG engine.
+A story-driven, turn-based RPG engine in which a whole adventure is defined in JSON and pixel maps, without writing code.
 
-The goal: build the engine once, then write new adventures without touching code.
-An adventure is meant to consist of
+The engine is built once; new adventures are written as data. An adventure consists of
 
 - **JSON files** for places, things, their actions (look, inspect, go to, ...) and what those actions reveal, and for rules;
 - **pixel maps**: PNG images drawn in Paint, one pixel per map cell. One image says what each cell shows, a second one covering the same region says which area each cell belongs to and where its travel points are. A JSON legend maps the colours to tiles and areas.
