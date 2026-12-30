@@ -1,6 +1,8 @@
 # textbased_rogue_like
 
-A story-driven, turn-based RPG engine for the console, in an old-school ASCII look.
+A story-driven, turn-based RPG engine with an old-school ASCII look.
+
+For now it runs in the Windows console. A later move to its own window is kept open: the same character grid, nicer fonts and true colours, maybe tilesets instead of characters. Only the screen output and the key input talk to the console, so the rest of the engine, the adventures and the maps would stay as they are.
 
 The goal: build the engine once, then write new adventures without touching code.
 An adventure is meant to consist of
