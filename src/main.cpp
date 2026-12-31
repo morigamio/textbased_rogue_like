@@ -68,7 +68,9 @@ private:
     static constexpr int pageDown = 81;
     static constexpr int page = 10;
     static constexpr std::size_t longestInput = 80;
-    static constexpr auto stepDelay = std::chrono::milliseconds(25);
+    static constexpr auto walkingDelay = std::chrono::milliseconds(500);
+    static constexpr auto runningDelay = std::chrono::milliseconds(25);
+    static constexpr auto keyDelay = std::chrono::milliseconds(10);
 
     Story story;
     Level level;
@@ -171,15 +173,27 @@ private:
 
     void walkTo(const Place& place) {
         const Position goal = place.position.value_or(player.position);
+        bool hurried = false;
         for (Position stop : {story.here().position.value_or(player.position), goal}) {
             for (Position step : Routes(level, player.position).path(stop)) {
                 player.position = step;
                 passTurn();
                 render();
-                std::this_thread::sleep_for(stepDelay);
+                hurried = pauseAfterStep(hurried);
             }
         }
         player.position = goal;
+    }
+
+    bool pauseAfterStep(bool hurried) {
+        const auto start = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() - start < (hurried ? runningDelay : walkingDelay)) {
+            if (_kbhit() && _getch() == enter) {
+                hurried = true;
+            }
+            std::this_thread::sleep_for(keyDelay);
+        }
+        return hurried;
     }
 
     void passTurn() {
