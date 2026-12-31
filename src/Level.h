@@ -1,10 +1,13 @@
 #pragma once
 
-#include <cstdint>
-#include <map>
+#include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include "Color.h"
 
 struct Position {
     int x;
@@ -13,84 +16,73 @@ struct Position {
     bool operator==(const Position&) const = default;
 };
 
-struct Entity {
-    Position position;
-    char glyph;
-    std::uint8_t color;
+enum class Role { Tile, Ground, Start, Waypoint, Wanderer };
+
+struct Kind {
+    std::string glyphs;
+    Color color;
+    std::string name;
+    std::string description;
+    bool walkable = false;
+    bool hidden = false;
+    Role role = Role::Tile;
+
+    char glyph(int x) const { return glyphs[x % glyphs.size()]; }
 };
 
-struct Tile {
-    std::uint8_t color;
-    bool walkable;
+struct Entity {
+    Position position;
+    Position home;
+    Kind kind;
 };
 
 class Level {
 public:
-    Level() {
+    Level(int width, std::vector<Kind> legend, std::vector<std::size_t> cells)
+        : columns(width), kinds(std::move(legend)), cells(std::move(cells)) {
+        auto isGround = [](const Kind& kind) { return kind.role == Role::Ground; };
+        if (std::count_if(kinds.begin(), kinds.end(), isGround) != 1) {
+            throw std::logic_error("the legend needs exactly one colour with the role ground");
+        }
+        groundKind = std::find_if(kinds.begin(), kinds.end(), isGround) - kinds.begin();
+        int starts = 0;
         for (int y = 0; y < height(); ++y) {
-            if (static_cast<int>(rows[y].size()) != width()) {
-                throw std::logic_error("level row " + std::to_string(y) + " has the wrong width");
-            }
-            for (int x = 0; x < width(); ++x) {
-                if (rows[y][x] == playerStart) {
-                    start = {x, y};
-                    rows[y][x] = '.';
-                }
-                if (!tiles.contains(rows[y][x])) {
-                    throw std::logic_error(std::string("level has unknown tile '") + rows[y][x] + "'");
+            for (int x = 0; x < width; ++x) {
+                std::size_t& cell = this->cells[y * width + x];
+                const Kind& kind = kinds[cell];
+                if (kind.role == Role::Start) {
+                    hero = {{x, y}, {x, y}, kind};
+                    ++starts;
+                    cell = groundKind;
+                } else if (kind.role == Role::Wanderer) {
+                    wanderers.push_back({{x, y}, {x, y}, kind});
+                    cell = groundKind;
                 }
             }
         }
-        if (start.x < 0) {
-            throw std::logic_error("level has no player start");
+        if (starts != 1) {
+            throw std::logic_error("the level needs exactly one player start, but has " + std::to_string(starts));
         }
     }
 
-    int width() const { return static_cast<int>(rows[0].size()); }
-    int height() const { return static_cast<int>(rows.size()); }
-    Position playerPosition() const { return start; }
+    int width() const { return columns; }
+    int height() const { return static_cast<int>(cells.size()) / columns; }
+    const Entity& player() const { return hero; }
+    const std::vector<Entity>& inhabitants() const { return wanderers; }
+    const Kind& ground() const { return kinds[groundKind]; }
+    const Kind& at(Position position) const { return kinds[cells[position.y * columns + position.x]]; }
 
-    char glyph(int x, int y) const { return rows[y][x]; }
-    std::uint8_t color(int x, int y) const { return colorOf(glyph(x, y)); }
-    static std::uint8_t colorOf(char glyph) { return tiles.at(glyph).color; }
-
-    bool walkable(int x, int y) const {
-        return x >= 0 && y >= 0 && x < width() && y < height() && tiles.at(glyph(x, y)).walkable;
+    bool contains(Position position) const {
+        return position.x >= 0 && position.y >= 0 && position.x < width() && position.y < height();
     }
+
+    bool walkable(Position position) const { return contains(position) && at(position).walkable; }
 
 private:
-    static constexpr char playerStart = '@';
-
-    inline static const std::map<char, Tile> tiles = {
-        {'.', {95, true}},  {'#', {130, false}}, {'+', {180, true}},  {'<', {223, true}}, {'>', {223, true}},
-        {'O', {94, true}},  {'|', {173, false}}, {'-', {173, false}}, {'=', {137, true}}, {'~', {74, false}},
-        {'W', {250, true}}, {'A', {244, true}},  {'T', {99, true}},   {'F', {208, true}}, {'P', {39, true}},
-        {'*', {28, false}}, {'&', {22, false}},  {'0', {94, true}},   {'!', {15, true}},  {']', {15, true}},
-        {'%', {15, true}},
-    };
-
-    Position start{-1, -1};
-
-    std::vector<std::string> rows = {
-        "########~~##############################################################",
-        "#.&&*&..~~....................................&*&.*&..&&.*.&...........#",
-        "#..*.....~~.........-----...................&.*&.*&.0&.*&..*...........#",
-        "#..........~~~......*|P|*.....................&.*&....&.*&........&....#",
-        "#...-----....~~................................&.*&....&*....*..*&*.&..#",
-        "#...*|A|*.....~~....&&.......-----...............&.............*&.*.*&.#",
-        "#..............~~...&&&......*|T|*...........................**...**&*.#",
-        "#.............*~~*................................................&....#",
-        "#..&.*.&.......==...@................................&.&..&............#",
-        "#....*&.&*.....==......*..................&.*&........*.&.*............#",
-        "#.............*~~*..*.&.&................&*.&......*.&..*.&..*.........#",
-        "#..&...........~~...........*.............&..........*......&..........#",
-        "#......*.......~~.......&............*...........&................*....#",
-        "#.&.............~~............&..............*............&....*.......#",
-        "#....*|F|*......~~...&.&.*................&.........*.*.&.*............#",
-        "#....-----.......~~~.....................&.*&..........*.......&&.*.&..#",
-        "#&.&........*......~~~.......*|W|*.....&.*&...................&.*&..*0.#",
-        "#.**.....*.&&.*&.....~~......-----.....&&.*....................&.*&....#",
-        "#..&....&&.*&.&&*&...~~................&*.......................&*.<...#",
-        "#####################~~#################################################",
-    };
+    int columns;
+    std::vector<Kind> kinds;
+    std::vector<std::size_t> cells;
+    std::size_t groundKind = 0;
+    Entity hero{{0, 0}, {0, 0}, {"", Color(0)}};
+    std::vector<Entity> wanderers;
 };

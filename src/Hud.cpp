@@ -2,9 +2,9 @@
 
 #include <algorithm>
 #include <iterator>
-#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -20,67 +20,55 @@ struct Rect {
 
 constexpr Rect heroBox{0, 0, 26, 12};
 constexpr Rect statusBox{0, 12, 26, 9};
-constexpr Rect beltBox{0, 21, 26, 10};
-constexpr Rect regionBox{26, 0, 58, 3};
-constexpr Rect mapBox{26, 3, 58, 22};
-constexpr Rect logBox{26, 25, 58, 6};
-constexpr Rect journalBox{84, 0, 36, 11};
-constexpr Rect sightBox{84, 11, 36, 20};
+constexpr Rect beltBox{0, 21, 26, 9};
+constexpr Rect regionBox{26, 0, 58, 7};
+constexpr Rect mapBox{26, 7, 58, 23};
+constexpr Rect journalBox{84, 0, 36, 12};
+constexpr Rect chatBox{84, 12, 36, 18};
 constexpr Rect bagBox{34, 4, 42, 20};
-constexpr Rect characterBox{34, 4, 42, 17};
+constexpr Rect characterBox{34, 4, 42, 21};
+constexpr int noticeWidth = 46;
+constexpr int chatRows = chatBox.h - 4;
+constexpr int chatWidth = chatBox.w - 4;
 
-struct BagItem {
-    std::string_view glyph;
-    std::string_view name;
-    std::string_view description;
+constexpr int beltSlots = 4;
+
+struct Stack {
+    const Item& item;
+    int count;
+
+    std::string label() const { return count == 1 ? item.name : item.name + " x" + std::to_string(count); }
 };
 
-constexpr BagItem bagItems[] = {
-    {"!", "Great Firesword", "A heavy blade that never cools. DMG 10, fire, two-handed."},
-    {"!", "Hunting Bow", "Light and quiet. DMG 6."},
-    {"]", "Wool Cloak", "Warm, a little itchy. ARM 1."},
-    {"%", "Health Potion x3", "Restores 20 HP. Smells of cherries."},
-    {"%", "Mana Potion x2", "Restores 15 MP. Glows faintly blue."},
-    {"%", "Bread x5", "Restores 5 HP. Baked this morning."},
-    {"%", "Antidote", "Cures poison."},
-    {"!", "Dagger", "Small enough to hide in a boot. DMG 3."},
-    {"]", "Leather Gloves", "Worn soft by an old owner. ARM 1."},
-    {"%", "Apple x4", "Restores 2 HP."},
-    {"!", "Spear", "Keeps trouble at a distance. DMG 7."},
-    {"]", "Iron Shield", "Dented, but it held. ARM 3."},
-    {"%", "Torch x2", "Lights the dark for a while."},
-    {"!", "Mace", "Not elegant, but honest. DMG 8."},
-    {"%", "Rope", "Twenty feet of good hemp."},
-    {"!", "Hand Axe", "Chops wood and other things. DMG 5."},
-    {"]", "Silver Ring", "Cold to the touch. INT +1."},
-    {"%", "Cheese", "Restores 4 HP. Strong."},
-    {"%", "Old Key", "Fits no lock you have seen yet."},
-    {"!", "Rusty Pick", "Better for stone than for foes. DMG 2."},
-    {"]", "Fur Hat", "Smells of the forest. ARM 1."},
-    {"%", "Elixir", "Restores 50 HP. Rare."},
-};
+std::vector<Stack> bagOf(const Story& story) {
+    std::vector<Stack> bag;
+    for (const auto& [id, count] : story.carried()) {
+        const Item& item = story.items().at(id);
+        if (item.slot.empty()) {
+            bag.push_back({item, count});
+        }
+    }
+    return bag;
+}
 
-struct Slot {
-    std::string_view slot;
-    std::string_view item;
-    std::string_view stat;
-};
+const Item* wornAt(const Story& story, std::string_view slot) {
+    for (const auto& [id, count] : story.carried()) {
+        const Item& item = story.items().at(id);
+        if (item.slot == slot) {
+            return &item;
+        }
+    }
+    return nullptr;
+}
 
-constexpr Slot slots[] = {
-    {"Head", "] Iron Helm", "ARM 1"},       {"Amulet", "", ""},
-    {"Chest", "] Leather Vest", "ARM 2"},   {"Hands", "", ""},
-    {"Weapon", "! Rusty Shortsword", "DMG 4"}, {"Offhand", "] Wooden Shield", "ARM 1"},
-    {"Ring", "", ""},                        {"Feet", "] Boots", "ARM 0"},
-};
-
-constexpr std::string_view belt[] = {"% Health Potion x3", "% Mana Potion x2", "% Bread x5", ""};
-
-constexpr std::string_view journalEntries[] = {
-    "You fastened the Iron Helm. It is heavier than it looks.",
-    "Under a pile of leaves you found twelve gold coins.",
-    "The chest creaked open. Someone had been there before you.",
-    "The river was too deep and too fast to cross.",
-};
+int wornTotal(const Story& story, int Item::*stat) {
+    int total = 0;
+    for (std::string_view slot : equipmentSlots) {
+        const Item* item = wornAt(story, slot);
+        total += item ? item->*stat : 0;
+    }
+    return total;
+}
 
 void panel(Screen& screen, const Theme& colors, Rect box, std::string_view title) {
     screen.box(box.x, box.y, box.w, box.h, title, colors.frame, colors.title);
@@ -96,170 +84,226 @@ void bar(Screen& screen, const Theme& colors, int x, int y, std::string_view lab
     screen.text(x + 14, y, std::to_string(value) + "/" + std::to_string(max), colors.text);
 }
 
-void drawHero(Screen& screen, const Theme& colors) {
+void drawHero(Screen& screen, const Theme& colors, const Story& story) {
     Rect box = heroBox;
     panel(screen, colors, box, "Hero");
     int x = box.x + 2;
-    screen.text(x, box.y + 1, "Ash the Wanderer", colors.title);
-    screen.text(x, box.y + 2, "Human Ranger  Lv 3", colors.dim);
-    bar(screen, colors, x, box.y + 4, "HP", 40, 50, colors.health);
-    bar(screen, colors, x, box.y + 5, "MP", 12, 40, colors.mana);
-    bar(screen, colors, x, box.y + 6, "XP", 120, 300, colors.experience);
-    screen.text(x, box.y + 8, "STR 8  DEX 12  INT 6", colors.text);
-    screen.text(x, box.y + 9, "DMG 12  ARM 4  SPD 5", colors.text);
+    const Character& hero = story.hero();
+    screen.text(x, box.y + 1, hero.name, colors.title);
+    screen.text(x, box.y + 2, hero.calling + "  Lv " + std::to_string(hero.level), colors.dim);
+    bar(screen, colors, x, box.y + 4, "HP", hero.health, hero.maxHealth, colors.health);
+    bar(screen, colors, x, box.y + 5, "MP", hero.mana, hero.maxMana, colors.mana);
+    bar(screen, colors, x, box.y + 6, "XP", hero.experience, 100, colors.experience);
+    screen.text(x, box.y + 8, "STR " + std::to_string(hero.strength) + "  DEX " + std::to_string(hero.dexterity) + "  INT " + std::to_string(hero.intelligence),
+                colors.text);
+    screen.text(x, box.y + 9, "DMG " + std::to_string(wornTotal(story, &Item::damage) + hero.strength) + "  ARM " + std::to_string(wornTotal(story, &Item::armor)) + "  SPD " + std::to_string(hero.speed),
+                colors.text);
     screen.text(x, box.y + 10, "Gold", colors.dim);
-    screen.text(x + 5, box.y + 10, "$ 37", colors.accent);
+    screen.text(x + 5, box.y + 10, "$ " + std::to_string(hero.gold), colors.accent);
 }
 
-void drawStatus(Screen& screen, const Theme& colors) {
-    Rect box = statusBox;
-    panel(screen, colors, box, "Status");
-    screen.text(box.x + 2, box.y + 1, "Rested", colors.text);
-    screen.text(box.x + 2, box.y + 2, "Well fed", colors.text);
-    screen.text(box.x + 2, box.y + 3, "Poisoned  3 turns", colors.warning);
-}
-
-void drawBelt(Screen& screen, const Theme& colors) {
+void drawBelt(Screen& screen, const Theme& colors, const Story& story) {
     Rect box = beltBox;
     panel(screen, colors, box, "Belt");
-    for (int i = 0; i < static_cast<int>(std::size(belt)); ++i) {
+    const std::vector<Stack> bag = bagOf(story);
+    for (int i = 0; i < beltSlots; ++i) {
+        const bool filled = i < static_cast<int>(bag.size());
         int y = box.y + 1 + i;
         screen.text(box.x + 2, y, "F" + std::to_string(i + 1), colors.accent);
-        screen.text(box.x + 5, y, belt[i].empty() ? "-" : belt[i], belt[i].empty() ? colors.dim : colors.text);
+        screen.text(box.x + 5, y, filled ? bag[i].item.glyph + " " + bag[i].label() : "-", filled ? colors.text : colors.dim);
     }
     screen.text(box.x + 2, box.y + 6, "[i] Bag  [c] Character", colors.dim);
 }
 
-void drawRegion(Screen& screen, const Theme& colors, std::string_view area, int turn) {
+std::string_view weatherName(Weather weather) {
+    switch (weather) {
+        case Weather::Sunny:
+            return "Sunny";
+        case Weather::Cloudy:
+            return "Cloudy";
+        case Weather::Rainy:
+            return "Rainy";
+    }
+    return "";
+}
+
+std::vector<std::string> descriptionLines(const Place& place) {
+    return wrap(place.text, regionBox.w - 4);
+}
+
+void drawRegion(Screen& screen, const Theme& colors, const Story& story, int turn) {
     Rect box = regionBox;
-    panel(screen, colors, box, area);
-    screen.text(box.x + 2, box.y + 1, "Morning · The fog is lifting.", colors.text);
-    std::string counter = "Turn " + std::to_string(turn);
-    screen.text(box.x + box.w - 2 - static_cast<int>(counter.size()), box.y + 1, counter, colors.dim);
+    panel(screen, colors, box, story.here().title);
+    const std::string conditions = " " + std::string(weatherName(story.weather())) + " · Turn " + std::to_string(turn) + " ";
+    screen.text(box.x + box.w - 2 - static_cast<int>(glyphs(conditions).size()), box.y, conditions, colors.dim);
+    int y = box.y + 1;
+    for (const std::string& line : descriptionLines(story.here())) {
+        screen.text(box.x + 2, y++, line, colors.text);
+    }
 }
 
 void drawMap(Screen& screen, const Theme& colors, const Frame& frame) {
     Rect box = mapBox;
     Position corner = Hud::camera(frame.level, frame.player.position);
-    std::optional<Position> highlight;
-    if (frame.sight.selected) {
-        highlight = frame.sight.targets[*frame.sight.selected].anchor;
-    }
-    auto draw = [&](Position position, char glyph, std::uint8_t color) {
+    auto draw = [&](Position position, const std::string& glyph, Color color) {
         int column = position.x - corner.x;
         int row = position.y - corner.y;
         if (column >= 0 && row >= 0 && column < Hud::mapWidth && row < Hud::mapHeight) {
-            std::uint8_t background = position == highlight ? colors.selection : 0;
-            screen.put(box.x + 1 + column, box.y + 1 + row, {std::string(1, glyph), color, background});
+            screen.put(box.x + 1 + column, box.y + 1 + row, {glyph, color});
         }
     };
+    auto drawKind = [&](Position position, const Kind& kind) { draw(position, std::string(1, kind.glyph(position.x)), kind.color); };
     for (int y = corner.y; y < corner.y + Hud::mapHeight; ++y) {
         for (int x = corner.x; x < corner.x + Hud::mapWidth; ++x) {
-            char glyph = frame.level.glyph(x, y);
-            if (concealed(glyph) && !frame.discovered[y * frame.level.width() + x]) {
-                glyph = '.';
+            if (!frame.level.contains({x, y})) {
+                continue;
             }
-            draw({x, y}, glyph, Level::colorOf(glyph));
+            const Kind& kind = frame.level.at({x, y});
+            drawKind({x, y}, kind.hidden ? frame.level.ground() : kind);
+        }
+    }
+    for (const auto& [id, place] : frame.story.places()) {
+        if (!place.symbol.empty()) {
+            draw(*place.position, place.symbol, colors.accent);
         }
     }
     for (const Entity& entity : frame.entities) {
-        draw(entity.position, entity.glyph, entity.color);
+        drawKind(entity.position, entity.kind);
     }
-    draw(frame.player.position, frame.player.glyph, frame.player.color);
+    drawKind(frame.player.position, frame.player.kind);
 }
 
-void drawLog(Screen& screen, const Theme& colors, const std::vector<std::string>& log) {
-    Rect box = logBox;
-    panel(screen, colors, box, "Log");
-    int rows = box.h - 2;
-    int first = std::max(0, static_cast<int>(log.size()) - rows);
-    for (int i = first; i < static_cast<int>(log.size()); ++i) {
-        bool newest = i == static_cast<int>(log.size()) - 1;
-        screen.text(box.x + 2, box.y + 1 + i - first, log[i], newest ? colors.text : colors.dim);
-    }
-}
-
-void drawJournal(Screen& screen, const Theme& colors) {
-    Rect box = journalBox;
-    panel(screen, colors, box, "Journal");
-    int textWidth = box.w - 4;
-    std::string_view heading = "~ Chapter I: The Village ~";
-    screen.text(box.x + 2 + (textWidth - static_cast<int>(heading.size())) / 2, box.y + 1, heading, colors.title);
-    int y = box.y + 3;
-    int bottom = box.y + box.h - 1;
-    for (std::string_view entry : journalEntries) {
-        if (y >= bottom) {
-            return;
+std::vector<std::string> newestLines(const std::vector<std::string>& entries, int width, int rows, std::string_view bullet) {
+    std::vector<std::string> lines;
+    for (const std::string& entry : entries) {
+        bool first = true;
+        for (const std::string& line : wrap(entry, width - 2)) {
+            lines.push_back((first ? std::string(bullet) : " ") + ' ' + line);
+            first = false;
         }
-        screen.text(box.x + 2, y, "·", colors.accent);
-        for (const std::string& line : wrap(entry, textWidth - 2)) {
-            if (y >= bottom) {
-                return;
-            }
-            screen.text(box.x + 4, y++, line, colors.text);
-        }
-        y++;
     }
+    if (static_cast<int>(lines.size()) > rows) {
+        lines.erase(lines.begin(), lines.end() - rows);
+    }
+    return lines;
 }
 
-std::string turns(int count) { return std::to_string(count) + (count == 1 ? " turn" : " turns"); }
-
-void drawSight(Screen& screen, const Theme& colors, const Sight& sight) {
-    Rect box = sightBox;
-    panel(screen, colors, box, "You see");
-    int x = box.x + 2;
-    int textWidth = box.w - 4;
+void drawEntries(Screen& screen, const Theme& colors, Rect box, std::string_view title, const std::vector<std::string>& entries,
+                 std::uint8_t color) {
+    panel(screen, colors, box, title);
     int y = box.y + 1;
-    for (const std::string& line : wrap(sight.scene, textWidth)) {
-        screen.text(x, y++, line, colors.text);
+    for (const std::string& line : newestLines(entries, box.w - 4, box.h - 2, "·")) {
+        screen.text(box.x + 2, y++, line, color);
     }
-    if (!sight.note.empty()) {
-        y++;
-        screen.text(x, y, "»", colors.accent);
-        for (const std::string& line : wrap(sight.note, textWidth - 2)) {
-            screen.text(x + 2, y++, line, colors.text);
-        }
-    }
-    y++;
-    for (std::size_t i = 0; i < sight.targets.size(); ++i) {
-        const Target& target = sight.targets[i];
-        bool selected = sight.selected == i;
-        std::uint8_t background = selected ? colors.selection : 0;
-        screen.fill(box.x + 1, y, box.w - 2, 1, background);
-        screen.text(x, y, std::to_string(i + 1), colors.accent, background);
-        screen.text(x + 2, y, target.name, selected ? colors.title : colors.text, background);
-        std::string distance = target.steps == 0 ? "here" : std::to_string(target.steps);
-        screen.text(x + textWidth - static_cast<int>(distance.size()), y, distance, colors.dim, background);
-        y++;
-    }
-    y++;
-    auto verb = [&](std::string_view key, std::string_view name, int cost) {
-        screen.text(x, y, key, colors.accent);
-        screen.text(x + 4, y, name, colors.text);
-        std::string price = turns(cost);
-        screen.text(x + textWidth - static_cast<int>(price.size()), y, price, colors.dim);
-        y++;
-    };
-    if (!sight.selected) {
-        verb("[l]", "look around", 1);
-        return;
-    }
-    const Target& target = sight.targets[*sight.selected];
-    if (target.steps > 0) {
-        verb("[s]", "step toward", 1);
-        verb("[g]", "go there", target.steps);
-    }
-    verb("[l]", "look at it", 1);
 }
 
+void drawStatus(Screen& screen, const Theme& colors, const std::vector<std::string>& statuses) {
+    drawEntries(screen, colors, statusBox, "Status", statuses, colors.text);
+}
+
+void drawJournal(Screen& screen, const Theme& colors, const std::vector<std::string>& journal) {
+    drawEntries(screen, colors, journalBox, "Journal", journal, colors.text);
+}
+
+struct ChatLine {
+    std::string marker;
+    std::string text;
+    bool fromPlayer;
+};
+
+std::vector<ChatLine> chatLines(const std::vector<Message>& chat) {
+    std::vector<ChatLine> lines;
+    for (const Message& message : chat) {
+        if (message.fromPlayer && !lines.empty()) {
+            lines.push_back({"", "", false});
+        }
+        std::string marker = message.fromPlayer ? ">" : "»";
+        for (const std::string& line : wrap(message.text, chatWidth - 2)) {
+            lines.push_back({std::exchange(marker, ""), line, message.fromPlayer});
+        }
+    }
+    return lines;
+}
+
+void drawNotice(Screen& screen, const Theme& colors, const std::string& heading, const std::vector<std::string>& lines, const std::string& keys) {
+    const int height = static_cast<int>(lines.size()) + 8;
+    const int left = (Hud::width - noticeWidth) / 2;
+    const int top = (Hud::height - height) / 2;
+    screen.box(left, top, noticeWidth, height, "", colors.overlayFrame, colors.title, colors.overlayBackground);
+    auto centered = [&](int y, const std::string& text, std::uint8_t color) {
+        int length = static_cast<int>(glyphs(text).size());
+        screen.text(left + (noticeWidth - length) / 2, y, text, color, colors.overlayBackground);
+    };
+    centered(top + 2, heading, colors.title);
+    int row = top + 4;
+    for (const std::string& line : lines) {
+        screen.text(left + 3, row++, line, colors.text, colors.overlayBackground);
+    }
+    centered(top + height - 3, keys, colors.dim);
+}
+
+void drawOutcome(Screen& screen, const Theme& colors, const Story& story) {
+    drawNotice(screen, colors, story.outcome() == Outcome::Won ? "You win" : "You are dead", wrap(story.actionText(), noticeWidth - 6),
+               "Press Escape to end the game");
+}
+
+std::string statOf(const Item& item) {
+    if (item.damage > 0) {
+        return "DMG " + std::to_string(item.damage);
+    }
+    return item.armor > 0 ? "ARM " + std::to_string(item.armor) : "";
+}
+
+void drawItem(Screen& screen, const Theme& colors, const Item& item, bool takeable) {
+    std::vector<std::string> lines;
+    if (!item.slot.empty()) {
+        lines = {item.slot + "  " + statOf(item), ""};
+    }
+    const std::vector<std::string> description = wrap(item.description, noticeWidth - 6);
+    lines.insert(lines.end(), description.begin(), description.end());
+    drawNotice(screen, colors, item.glyph + " " + item.name, lines, takeable ? "[e] take  [esc] leave it" : "[esc] close");
+}
+
+}
+
+int Hud::descriptionRowsNeeded(const Place& place) {
+    return static_cast<int>(descriptionLines(place).size());
+}
+
+void Hud::scrollChat(int rows, const std::vector<Message>& chat) {
+    const int hidden = std::max(static_cast<int>(chatLines(chat).size()) - chatRows, 0);
+    chatScroll = std::clamp(chatScroll + rows, 0, hidden);
+}
+
+void Hud::drawChat(Screen& screen, const Theme& colors, const Frame& frame) const {
+    Rect box = chatBox;
+    panel(screen, colors, box, "Story");
+    const std::vector<ChatLine> lines = chatLines(frame.chat);
+    const int last = static_cast<int>(lines.size()) - chatScroll;
+    const int first = std::max(last - chatRows, 0);
+    int y = box.y + 1 + chatRows - (last - first);
+    for (int i = first; i < last; ++i, ++y) {
+        screen.text(box.x + 2, y, lines[i].marker, colors.accent);
+        screen.text(box.x + 4, y, lines[i].text, lines[i].fromPlayer ? colors.dim : colors.text);
+    }
+    if (chatScroll > 0) {
+        screen.text(box.x + box.w - 4, box.y + box.h - 3, "▼", colors.accent);
+    }
+    if (frame.story.outcome() == Outcome::Open) {
+        const std::size_t visible = std::min<std::size_t>(frame.input.size(), chatWidth - 3);
+        screen.text(box.x + 2, box.y + box.h - 2, ">", colors.accent);
+        screen.text(box.x + 4, box.y + box.h - 2, frame.input.substr(frame.input.size() - visible) + "_", colors.text);
+    }
 }
 
 Position Hud::camera(const Level& level, Position player) {
-    return {std::clamp(player.x - mapWidth / 2, 0, level.width() - mapWidth),
-            std::clamp(player.y - mapHeight / 2, 0, level.height() - mapHeight)};
+    auto corner = [](int center, int view, int size) {
+        return size < view ? (size - view) / 2 : std::clamp(center - view / 2, 0, size - view);
+    };
+    return {corner(player.x, mapWidth, level.width()), corner(player.y, mapHeight, level.height())};
 }
 
-bool Hud::handle(int key) {
+bool Hud::handle(int key, const Story& story) {
     if (key == 't') {
         theme = (theme + 1) % std::size(themes);
         return true;
@@ -278,7 +322,7 @@ bool Hud::handle(int key) {
     if (key == escape) {
         window = Window::None;
     } else if (key == 'w' || key == 's') {
-        moveSelection(key == 's' ? 1 : -1);
+        moveSelection(key == 's' ? 1 : -1, story);
     }
     return true;
 }
@@ -289,31 +333,37 @@ void Hud::toggle(Window target) {
     scroll = 0;
 }
 
-void Hud::moveSelection(int delta) {
-    int count = static_cast<int>(window == Window::Bag ? std::size(bagItems) : std::size(slots));
-    selection = std::clamp(selection + delta, 0, count - 1);
-    scroll = std::clamp(scroll, selection - bagRows + 1, selection);
+void Hud::moveSelection(int delta, const Story& story) {
+    int count = static_cast<int>(window == Window::Bag ? bagOf(story).size() : std::size(equipmentSlots));
+    selection = std::clamp(selection + delta, 0, std::max(count - 1, 0));
+    scroll = std::clamp(scroll, std::max(selection - bagRows + 1, 0), selection);
 }
 
 void Hud::draw(Screen& screen, const Frame& frame) const {
     const Theme& colors = themes[theme];
-    drawHero(screen, colors);
-    drawStatus(screen, colors);
-    drawBelt(screen, colors);
-    drawRegion(screen, colors, frame.sight.area, frame.turn);
+    drawHero(screen, colors, frame.story);
+    drawStatus(screen, colors, frame.story.statuses());
+    drawBelt(screen, colors, frame.story);
+    drawRegion(screen, colors, frame.story, frame.turn);
     panel(screen, colors, mapBox, "Map");
     drawMap(screen, colors, frame);
-    drawLog(screen, colors, frame.log);
-    drawJournal(screen, colors);
-    drawSight(screen, colors, frame.sight);
+    drawJournal(screen, colors, frame.story.journal());
+    drawChat(screen, colors, frame);
     if (window == Window::Bag) {
-        drawBag(screen, colors);
+        drawBag(screen, colors, frame.story);
     } else if (window == Window::Character) {
-        drawCharacter(screen, colors);
+        drawCharacter(screen, colors, frame.story);
+    }
+    if (frame.shown) {
+        drawItem(screen, colors, *frame.shown, frame.takeable);
+    }
+    if (frame.story.outcome() != Outcome::Open) {
+        drawOutcome(screen, colors, frame.story);
     }
 }
 
-void Hud::drawBag(Screen& screen, const Theme& colors) const {
+void Hud::drawBag(Screen& screen, const Theme& colors, const Story& story) const {
+    const std::vector<Stack> bag = bagOf(story);
     Rect box = bagBox;
     std::uint8_t background = colors.overlayBackground;
     screen.box(box.x, box.y, box.w, box.h, "Bag", colors.overlayFrame, colors.title, background);
@@ -325,55 +375,65 @@ void Hud::drawBag(Screen& screen, const Theme& colors) const {
         screen.put(x + i, box.y + 2, {"─", colors.overlayFrame, background});
         screen.put(x + i, box.y + 14, {"─", colors.overlayFrame, background});
     }
-    for (int row = 0; row < bagRows; ++row) {
+    int count = static_cast<int>(bag.size());
+    int last = std::min(scroll + bagRows, count);
+    for (int row = 0; row < last - scroll; ++row) {
         int index = scroll + row;
-        const BagItem& item = bagItems[index];
         int y = box.y + 3 + row;
         bool selected = index == selection;
         std::uint8_t rowBackground = selected ? colors.selection : background;
         screen.fill(box.x + 1, y, box.w - 2, 1, rowBackground);
         screen.text(x, y, selected ? "▶" : " ", colors.title, rowBackground);
-        screen.text(x + 2, y, item.glyph, colors.accent, rowBackground);
-        screen.text(x + 4, y, item.name, colors.text, rowBackground);
+        screen.text(x + 2, y, bag[index].item.glyph, colors.accent, rowBackground);
+        screen.text(x + 4, y, bag[index].label(), colors.text, rowBackground);
     }
-    int count = static_cast<int>(std::size(bagItems));
-    std::string range = "▼ " + std::to_string(scroll + 1) + "-" + std::to_string(scroll + bagRows) + "/" + std::to_string(count);
+    std::string range = "▼ " + std::to_string(std::min(scroll + 1, last)) + "-" + std::to_string(last) + "/" + std::to_string(count);
     screen.text(x, box.y + 13, range, colors.dim, background);
-    screen.text(x + inner - 8, box.y + 13, "Wt 41/50", colors.dim, background);
-    const BagItem& chosen = bagItems[selection];
-    screen.text(x, box.y + 15, chosen.name, colors.title, background);
-    int y = box.y + 16;
-    for (const std::string& line : wrap(chosen.description, inner)) {
-        screen.text(x, y++, line, colors.text, background);
+    screen.text(x + inner - 8, box.y + 13, "Wt  1/50", colors.dim, background);
+    if (!bag.empty()) {
+        const Stack& chosen = bag[selection];
+        screen.text(x, box.y + 15, chosen.label(), colors.title, background);
+        int y = box.y + 16;
+        for (const std::string& line : wrap(chosen.item.description, inner)) {
+            screen.text(x, y++, line, colors.text, background);
+        }
     }
     screen.text(x, box.y + box.h - 2, "[e] use  [b] belt  [d] drop  [i] close", colors.dim, background);
 }
 
-void Hud::drawCharacter(Screen& screen, const Theme& colors) const {
+void Hud::drawCharacter(Screen& screen, const Theme& colors, const Story& story) const {
     Rect box = characterBox;
     std::uint8_t background = colors.overlayBackground;
     screen.box(box.x, box.y, box.w, box.h, "Character", colors.overlayFrame, colors.title, background);
     int x = box.x + 2;
     int inner = box.w - 4;
-    screen.text(x, box.y + 1, "Ash the Wanderer · Human Ranger", colors.title, background);
+    screen.text(x, box.y + 1, story.hero().name + " · " + story.hero().calling, colors.title, background);
     for (int i = 0; i < inner; ++i) {
         screen.put(x + i, box.y + 2, {"─", colors.overlayFrame, background});
-        screen.put(x + i, box.y + 11, {"─", colors.overlayFrame, background});
+        screen.put(x + i, box.y + 12, {"─", colors.overlayFrame, background});
     }
-    for (int row = 0; row < static_cast<int>(std::size(slots)); ++row) {
-        const Slot& slot = slots[row];
+    for (int row = 0; row < static_cast<int>(std::size(equipmentSlots)); ++row) {
+        const std::string_view slot = equipmentSlots[row];
+        const Item* item = wornAt(story, slot);
         int y = box.y + 3 + row;
         bool selected = row == selection;
         std::uint8_t rowBackground = selected ? colors.selection : background;
         screen.fill(box.x + 1, y, box.w - 2, 1, rowBackground);
         screen.text(x, y, selected ? "▶" : " ", colors.title, rowBackground);
-        screen.text(x + 2, y, slot.slot, colors.dim, rowBackground);
-        screen.text(x + 11, y, slot.item.empty() ? "-" : slot.item, slot.item.empty() ? colors.dim : colors.text, rowBackground);
-        screen.text(x + 31, y, slot.stat, colors.accent, rowBackground);
+        screen.text(x + 2, y, slot, colors.dim, rowBackground);
+        screen.text(x + 11, y, item ? item->glyph + " " + item->name : "-", item ? colors.text : colors.dim, rowBackground);
+        screen.text(x + 31, y, item ? statOf(*item) : "", colors.accent, rowBackground);
     }
-    screen.text(x, box.y + 12, "Damage", colors.dim, background);
-    screen.text(x + 9, box.y + 12, "4 weapon + 8 STR  =  12", colors.text, background);
-    screen.text(x, box.y + 13, "Armor", colors.dim, background);
-    screen.text(x + 9, box.y + 13, "1 + 2 + 1 + 0     =   4", colors.text, background);
+    const int weapon = wornTotal(story, &Item::damage);
+    screen.text(x, box.y + 13, "Damage", colors.dim, background);
+    screen.text(x + 9, box.y + 13, std::to_string(weapon) + " weapon + " + std::to_string(story.hero().strength) + " STR  =   " + std::to_string(weapon + story.hero().strength), colors.text, background);
+    screen.text(x, box.y + 14, "Armor", colors.dim, background);
+    screen.text(x + 9, box.y + 14, std::to_string(wornTotal(story, &Item::armor)), colors.text, background);
+    if (const Item* chosen = wornAt(story, equipmentSlots[selection])) {
+        int y = box.y + 16;
+        for (const std::string& line : wrap(chosen->description, inner)) {
+            screen.text(x, y++, line, colors.text, background);
+        }
+    }
     screen.text(x, box.y + box.h - 2, "[enter] change  [u] unequip  [c] close", colors.dim, background);
 }

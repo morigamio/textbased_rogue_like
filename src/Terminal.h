@@ -9,6 +9,8 @@
 #include <string_view>
 #include <vector>
 
+#include "Color.h"
+
 class Console {
 public:
     Console(short columns, short rows) {
@@ -75,8 +77,8 @@ inline std::vector<std::string> wrap(std::string_view text, int width) {
 
 struct Cell {
     std::string glyph = " ";
-    std::uint8_t color = 7;
-    std::uint8_t background = 0;
+    Color color = 7;
+    Color background = 0;
 
     bool operator==(const Cell&) const = default;
 };
@@ -134,8 +136,8 @@ public:
                 continue;
             }
             const Cell& cell = back[i];
-            output += "\033[" + std::to_string(i / width + 1) + ';' + std::to_string(i % width + 1) + "H\033[48;5;" +
-                      std::to_string(cell.background) + ";38;5;" + std::to_string(cell.color) + 'm' + cell.glyph;
+            output += "\033[" + std::to_string(i / width + 1) + ';' + std::to_string(i % width + 1) + "H\033[48;" +
+                      cell.background.code() + ";38;" + cell.color.code() + 'm' + cell.glyph;
         }
         front = back;
         std::fill(back.begin(), back.end(), Cell{});

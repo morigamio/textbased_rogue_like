@@ -5,30 +5,43 @@
 #include <vector>
 
 #include "Level.h"
-#include "Sight.h"
+#include "Story.h"
 #include "Terminal.h"
 #include "Theme.h"
+
+struct Message {
+    std::string text;
+    bool fromPlayer;
+};
 
 struct Frame {
     const Level& level;
     const Entity& player;
     const std::vector<Entity>& entities;
-    const std::vector<bool>& discovered;
-    const Sight& sight;
-    const std::vector<std::string>& log;
+    const Story& story;
     int turn;
+    const std::string& input;
+    const std::vector<Message>& chat;
+    const Item* shown;
+    bool takeable;
 };
 
 class Hud {
 public:
     static constexpr int width = 120;
-    static constexpr int height = 31;
+    static constexpr int height = 30;
     static constexpr int mapWidth = 56;
-    static constexpr int mapHeight = 20;
+    static constexpr int mapHeight = 21;
+    static constexpr int descriptionRows = 5;
+
+    static int descriptionRowsNeeded(const Place& place);
 
     static Position camera(const Level& level, Position player);
 
-    bool handle(int key);
+    bool handle(int key, const Story& story);
+    bool windowOpen() const { return window != Window::None; }
+    void scrollChat(int rows, const std::vector<Message>& chat);
+    void showNewest() { chatScroll = 0; }
     void draw(Screen& screen, const Frame& frame) const;
 
 private:
@@ -37,10 +50,12 @@ private:
     Window window = Window::None;
     int selection = 0;
     int scroll = 0;
+    int chatScroll = 0;
     std::size_t theme = 0;
 
     void toggle(Window target);
-    void moveSelection(int delta);
-    void drawBag(Screen& screen, const Theme& colors) const;
-    void drawCharacter(Screen& screen, const Theme& colors) const;
+    void drawChat(Screen& screen, const Theme& colors, const Frame& frame) const;
+    void moveSelection(int delta, const Story& story);
+    void drawBag(Screen& screen, const Theme& colors, const Story& story) const;
+    void drawCharacter(Screen& screen, const Theme& colors, const Story& story) const;
 };
