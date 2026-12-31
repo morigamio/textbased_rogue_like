@@ -47,7 +47,7 @@ public:
             }
             if (!shownItem.empty()) {
                 decide(key);
-            } else if (hud.windowOpen()) {
+            } else if (hud.menuOpen()) {
                 hud.handle(std::tolower(key), story);
             } else if (story.outcome() == Outcome::Open) {
                 type(key);
@@ -119,7 +119,9 @@ private:
     }
 
     void type(int key) {
-        if (key == enter) {
+        if (key == Hud::menuKey) {
+            hud.handle(key, story);
+        } else if (key == enter) {
             submit();
         } else if (key == escape && pending) {
             pending.reset();

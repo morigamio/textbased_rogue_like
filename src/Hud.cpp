@@ -25,8 +25,7 @@ constexpr Rect regionBox{26, 0, 58, 7};
 constexpr Rect mapBox{26, 7, 58, 23};
 constexpr Rect journalBox{84, 0, 36, 12};
 constexpr Rect chatBox{84, 12, 36, 18};
-constexpr Rect bagBox{34, 4, 42, 20};
-constexpr Rect characterBox{34, 4, 42, 21};
+constexpr Rect menuBox{34, 4, 42, 20};
 constexpr int noticeWidth = 46;
 constexpr int chatRows = chatBox.h - 4;
 constexpr int chatWidth = chatBox.w - 4;
@@ -112,7 +111,7 @@ void drawBelt(Screen& screen, const Theme& colors, const Story& story) {
         screen.text(box.x + 2, y, "F" + std::to_string(i + 1), colors.accent);
         screen.text(box.x + 5, y, filled ? bag[i].item.glyph + " " + bag[i].label() : "-", filled ? colors.text : colors.dim);
     }
-    screen.text(box.x + 2, box.y + 6, "[i] Bag  [c] Character", colors.dim);
+    screen.text(box.x + 2, box.y + 6, "[Tab] Inventory", colors.dim);
 }
 
 std::string_view weatherName(Weather weather) {
@@ -308,33 +307,36 @@ bool Hud::handle(int key, const Story& story) {
         theme = (theme + 1) % std::size(themes);
         return true;
     }
-    if (key == 'i') {
-        toggle(Window::Bag);
+    if (key == menuKey) {
+        open = !open;
+        moveSelection(0, story);
         return true;
     }
-    if (key == 'c') {
-        toggle(Window::Character);
-        return true;
-    }
-    if (window == Window::None) {
+    if (!open) {
         return false;
     }
     if (key == escape) {
-        window = Window::None;
+        open = false;
+    } else if (key == 'q') {
+        show(Tab::Inventory);
+    } else if (key == 'e') {
+        show(Tab::Character);
     } else if (key == 'w' || key == 's') {
         moveSelection(key == 's' ? 1 : -1, story);
     }
     return true;
 }
 
-void Hud::toggle(Window target) {
-    window = window == target ? Window::None : target;
-    selection = 0;
-    scroll = 0;
+void Hud::show(Tab target) {
+    if (tab != target) {
+        tab = target;
+        selection = 0;
+        scroll = 0;
+    }
 }
 
 void Hud::moveSelection(int delta, const Story& story) {
-    int count = static_cast<int>(window == Window::Bag ? bagOf(story).size() : std::size(equipmentSlots));
+    int count = static_cast<int>(tab == Tab::Inventory ? bagOf(story).size() : std::size(equipmentSlots));
     selection = std::clamp(selection + delta, 0, std::max(count - 1, 0));
     scroll = std::clamp(scroll, std::max(selection - bagRows + 1, 0), selection);
 }
@@ -349,10 +351,13 @@ void Hud::draw(Screen& screen, const Frame& frame) const {
     drawMap(screen, colors, frame);
     drawJournal(screen, colors, frame.story.journal());
     drawChat(screen, colors, frame);
-    if (window == Window::Bag) {
-        drawBag(screen, colors, frame.story);
-    } else if (window == Window::Character) {
-        drawCharacter(screen, colors, frame.story);
+    if (open) {
+        drawMenu(screen, colors);
+        if (tab == Tab::Inventory) {
+            drawInventory(screen, colors, frame.story);
+        } else {
+            drawCharacter(screen, colors, frame.story);
+        }
     }
     if (frame.shown) {
         drawItem(screen, colors, *frame.shown, frame.takeable);
@@ -362,11 +367,18 @@ void Hud::draw(Screen& screen, const Frame& frame) const {
     }
 }
 
-void Hud::drawBag(Screen& screen, const Theme& colors, const Story& story) const {
+void Hud::drawMenu(Screen& screen, const Theme& colors) const {
+    const Rect box = menuBox;
+    screen.box(box.x, box.y, box.w, box.h, "", colors.overlayFrame, colors.title, colors.overlayBackground);
+    screen.text(box.x + 2, box.y, " Inventory ", tab == Tab::Inventory ? colors.title : colors.dim, colors.overlayBackground);
+    screen.text(box.x + 14, box.y, " Character ", tab == Tab::Character ? colors.title : colors.dim, colors.overlayBackground);
+    screen.text(box.x + 2, box.y + box.h - 2, "[q/e] tab  [w/s] select  [esc] close", colors.dim, colors.overlayBackground);
+}
+
+void Hud::drawInventory(Screen& screen, const Theme& colors, const Story& story) const {
     const std::vector<Stack> bag = bagOf(story);
-    Rect box = bagBox;
+    Rect box = menuBox;
     std::uint8_t background = colors.overlayBackground;
-    screen.box(box.x, box.y, box.w, box.h, "Bag", colors.overlayFrame, colors.title, background);
     int x = box.x + 2;
     int inner = box.w - 4;
     screen.text(x, box.y + 1, "All", colors.title, background);
@@ -398,13 +410,11 @@ void Hud::drawBag(Screen& screen, const Theme& colors, const Story& story) const
             screen.text(x, y++, line, colors.text, background);
         }
     }
-    screen.text(x, box.y + box.h - 2, "[e] use  [b] belt  [d] drop  [i] close", colors.dim, background);
 }
 
 void Hud::drawCharacter(Screen& screen, const Theme& colors, const Story& story) const {
-    Rect box = characterBox;
+    Rect box = menuBox;
     std::uint8_t background = colors.overlayBackground;
-    screen.box(box.x, box.y, box.w, box.h, "Character", colors.overlayFrame, colors.title, background);
     int x = box.x + 2;
     int inner = box.w - 4;
     screen.text(x, box.y + 1, story.hero().name + " · " + story.hero().calling, colors.title, background);
@@ -435,5 +445,4 @@ void Hud::drawCharacter(Screen& screen, const Theme& colors, const Story& story)
             screen.text(x, y++, line, colors.text, background);
         }
     }
-    screen.text(x, box.y + box.h - 2, "[enter] change  [u] unequip  [c] close", colors.dim, background);
 }

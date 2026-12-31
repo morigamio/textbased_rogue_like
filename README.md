@@ -144,7 +144,7 @@ Mistyped fields, unknown places and flags that no action sets are reported when 
 What works:
 
 - HUD with Hero, Status, Belt, the description of the place, map view, Journal and the history of inputs and answers, which scrolls with the arrow and page keys
-- Bag (`i`) and Character (`c`) windows, three colour themes (`t`)
+- A menu with the tabs Inventory and Character, three colour themes
 - Places with actions, conditions and consequences, read from the story file
 - Creatures that wander around the spot where they were drawn, one step per turn, after the player
 
@@ -167,8 +167,11 @@ Run the tests with `ctest --test-dir build -C Release`.
 
 | Key | Action |
 |-----|--------|
-| `1`–`9` | do what is listed under *You see* |
-| `i` / `c` | open or close the Bag / Character window |
-| `w` / `s` | move the selection inside a window |
-| `t` | switch colour theme |
-| `Esc` | close the window or quit |
+| typing, then `Enter` | say what the hero does |
+| `Enter` / `Space` while walking | run / stop |
+| `↑` / `↓`, `Page Up` / `Page Down` | scroll the history |
+| `Tab` | open the menu where it was last left, or close it |
+| `q` / `e` in the menu | tab to the left / right |
+| `w` / `s` in the menu | move the selection |
+| `t`, then `Enter` | switch colour theme |
+| `Esc` | close the menu, clear the input or quit |

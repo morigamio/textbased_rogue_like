@@ -33,29 +33,32 @@ public:
     static constexpr int mapWidth = 56;
     static constexpr int mapHeight = 21;
     static constexpr int descriptionRows = 5;
+    static constexpr int menuKey = 9;
 
     static int descriptionRowsNeeded(const std::string& description);
 
     static Position camera(const Level& level, Position player);
 
     bool handle(int key, const Story& story);
-    bool windowOpen() const { return window != Window::None; }
+    bool menuOpen() const { return open; }
     void scrollChat(int rows, const std::vector<Message>& chat);
     void showNewest() { chatScroll = 0; }
     void draw(Screen& screen, const Frame& frame) const;
 
 private:
-    enum class Window { None, Bag, Character };
+    enum class Tab { Inventory, Character };
 
-    Window window = Window::None;
+    bool open = false;
+    Tab tab = Tab::Inventory;
     int selection = 0;
     int scroll = 0;
     int chatScroll = 0;
     std::size_t theme = 0;
 
-    void toggle(Window target);
+    void show(Tab target);
+    void drawMenu(Screen& screen, const Theme& colors) const;
     void drawChat(Screen& screen, const Theme& colors, const Frame& frame) const;
     void moveSelection(int delta, const Story& story);
-    void drawBag(Screen& screen, const Theme& colors, const Story& story) const;
+    void drawInventory(Screen& screen, const Theme& colors, const Story& story) const;
     void drawCharacter(Screen& screen, const Theme& colors, const Story& story) const;
 };
