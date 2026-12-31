@@ -26,6 +26,7 @@ struct Kind {
     bool walkable = false;
     bool hidden = false;
     Role role = Role::Tile;
+    std::string offPath;
 
     char glyph(int x) const { return glyphs[x % glyphs.size()]; }
 };

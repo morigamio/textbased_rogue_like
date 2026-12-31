@@ -105,6 +105,14 @@ struct Variant {
 struct Exit {
     std::vector<std::string> words;
     Action action;
+    std::string description;
+};
+
+enum class Way { Onward, Back, Blocked };
+
+struct Bearing {
+    Way way;
+    std::string text;
 };
 
 struct Place {
@@ -126,7 +134,7 @@ public:
 
     const std::string& scene() const { return sceneName; }
     const std::map<std::string, Place>& places() const { return allPlaces; }
-    const Place& here() const { return allPlaces.at(current); }
+    const Place& here() const { return journey ? journey->wayside : allPlaces.at(current); }
     std::string description() const { return fitting(here().description); }
     const std::string& actionText() const { return lastText; }
     Outcome outcome() const { return currentOutcome; }
@@ -142,8 +150,19 @@ public:
     Attempt attempt(const std::string& input) const;
     std::optional<Action> takingOf(const std::string& item) const;
     void perform(const Action& action);
+    const Place& originOf(const Action& travel) const;
+    void halt(const Action& travel, const std::map<std::string, Bearing>& bearings);
 
 private:
+    struct Journey {
+        Action onward;
+        Action back;
+        Place wayside;
+    };
+
+    const std::string& originId(const Action& travel) const;
+    std::vector<std::string> namesOf(const std::string& from, const std::string& to) const;
+    std::string pathDescription(const std::string& from, const std::string& to) const;
     bool holds(const Condition& condition) const;
     std::string fitting(const std::vector<Variant>& variants) const;
     bool offers(const Action& action) const;
@@ -157,6 +176,7 @@ private:
     std::map<std::string, Place> allPlaces;
     std::string current;
     std::string cameFrom;
+    std::optional<Journey> journey;
     std::set<std::string> visited;
     bool returning = false;
     Vocabulary knownWords;

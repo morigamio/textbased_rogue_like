@@ -2,6 +2,12 @@
     "fillers": ["a", "an", "the", "i", "my", "your", "some", "at", "to", "in", "into", "on", "of", "over", "onto", "with", "toward", "under", "along", "around", "for", "and", "then"],
     "back": ["back"],
     "path": ["path", "trail", "track", "road", "way"],
+    "directions": {
+        "north": ["north"],
+        "east": ["east"],
+        "south": ["south"],
+        "west": ["west"]
+    },
     "verbs": {
         "climb": ["scale", "clamber"],
         "dive": [],
@@ -9,7 +15,7 @@
         "dry": [],
         "eat": ["consume", "devour"],
         "examine": ["look", "see", "inspect", "search", "watch", "read", "check"],
-        "go": ["walk", "run", "follow", "return", "step", "approach", "move", "head", "travel", "cross"],
+        "go": ["walk", "run", "follow", "return", "step", "approach", "move", "head", "travel", "cross", "continue", "keep going"],
         "jump": ["leap", "hop"],
         "listen": ["hear"],
         "sink": [],

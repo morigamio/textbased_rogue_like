@@ -37,7 +37,7 @@ Kind kindOf(const std::string& painted, const nlohmann::json& entry) {
     Kind kind{entry.at("glyph").get<std::string>(), parseColor(entry.value("displayColor", painted)),
               entry.value("name", ""), entry.value("description", ""),
               entry.value("walkable", false), entry.value("hidden", false),
-              roleOf(entry.value("role", "tile"))};
+              roleOf(entry.value("role", "tile")), entry.value("offPath", "")};
     if (kind.glyphs.empty()) {
         throw std::runtime_error("glyph is empty");
     }

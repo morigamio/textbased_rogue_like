@@ -114,6 +114,20 @@ int main() {
           "back is where the hero came from");
     check(leadsTo(play(fresh, {"west", "north", "climb the tree", "climb down"}), "go back") == "bridge", "a detour off the paths does not change the way back");
     check(leadsTo(play(forest, {"north"}), "go through the gate").empty(), "the gate is closed");
+    Story paused = read;
+    const std::map<std::string, Bearing> around{{"north", {Way::Onward, ""}}, {"east", {Way::Back, ""}}, {"south", {Way::Blocked, ""}}, {"west", {Way::Blocked, "Only bushes."}}};
+    paused.halt(read.attempt("go west").action, around);
+    for (const std::string onward : {"go on", "continue", "keep going", "follow the path", "north", "go to the darklake"}) {
+        check(leadsTo(paused, onward) == "bridge", "on the way this leads on: " + onward);
+    }
+    check(leadsTo(paused, "go back") == "fork_southeast" && leadsTo(paused, "east") == "fork_southeast", "on the way the hero can turn around");
+    check(paused.attempt("go west").action.text == "Only bushes." && leadsTo(paused, "west").empty(), "the direction of the exit no longer counts on the way");
+    check(!paused.attempt("read the signpost").matched && paused.attempt("eat bread").matched, "on the way there is only what is everywhere");
+    check(leadsTo(play(paused, {"eat bread"}), "go on") == "bridge", "a rest does not end the journey");
+    check(leadsTo(play(paused, {"go on"}), "go back") == "fork_southeast" && play(paused, {"go back"}).actionText() == "You are back at the fork.", "both ends can be reached");
+    Story turned = paused;
+    turned.halt(paused.attempt("go back").action, around);
+    check(leadsTo(turned, "go on") == "fork_southeast" && leadsTo(turned, "go back") == "bridge", "after turning around the goal is the other end");
     check(!read.attempt("pick up the knife").matched && !read.attempt("look at the scratches").matched, "nobody knows of the knife or the scratches yet");
     check(read.attempt("pick up the knife").action.text == "You have no use for that.", "an unknown word is not taken for something else");
     const Story lifted = play(read, {"look at the sign", "examine the scratches", "pick up the sign", "look at the knife"});
@@ -129,6 +143,12 @@ int main() {
     check(!bridge.attempt("take the coins").matched, "the coins are hidden at first");
     const Story grabbed = play(bridge, {"look at the bridge", "reach into the water"});
     const Story rich = play(grabbed, {"follow the coins"});
+    Story resting = grabbed;
+    resting.halt(grabbed.attempt("go to the lake").action, around);
+    check(resting.hero().gold == ash.gold + 3 && play(resting, {"go on"}).hero().gold == ash.gold + 12, "the coins are found on arrival");
+    Story wavering = resting;
+    wavering.halt(resting.attempt("go back").action, around);
+    check(play(wavering, {"go back"}).hero().gold == ash.gold + 12, "turning twice does not lose the coins");
     check(rich.hero().gold == ash.gold + 12, "the trail holds twelve coins");
     check(play(grabbed, {"go to the lake"}).hero().gold == rich.hero().gold, "the way to the lake follows the trail");
     check(play(bridge, {"go to the lake"}).hero().gold == ash.gold, "without the first coins nobody sees the trail");

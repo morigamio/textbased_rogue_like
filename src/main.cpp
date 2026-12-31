@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "Bearings.h"
 #include "Check.h"
 #include "Hud.h"
 #include "Level.h"
@@ -60,6 +61,7 @@ public:
 private:
     static constexpr int escape = 27;
     static constexpr int enter = 13;
+    static constexpr int space = 32;
     static constexpr int backspace = 8;
     static constexpr int extendedKey = 224;
     static constexpr int arrowUp = 72;
@@ -161,7 +163,13 @@ private:
 
     void act(const Action& action) {
         if (!action.destination.empty()) {
-            walkTo(story.places().at(action.destination));
+            const Place& goal = story.places().at(action.destination);
+            if (!walkTo(goal)) {
+                const Place& origin = story.originOf(action);
+                story.halt(action, bearings(level, player.position, *goal.position, origin.position.value_or(player.position)));
+                say(story.actionText(), false);
+                return;
+            }
         }
         story.perform(action);
         say(story.actionText(), false);
@@ -171,29 +179,39 @@ private:
         }
     }
 
-    void walkTo(const Place& place) {
+    enum class Pace { Walking, Running, Stopping };
+
+    bool walkTo(const Place& place) {
         const Position goal = place.position.value_or(player.position);
-        bool hurried = false;
+        Pace pace = Pace::Walking;
         for (Position stop : {story.here().position.value_or(player.position), goal}) {
             for (Position step : Routes(level, player.position).path(stop)) {
                 player.position = step;
                 passTurn();
                 render();
-                hurried = pauseAfterStep(hurried);
+                pace = pauseAfterStep(pace);
+                if (pace == Pace::Stopping && player.position != goal) {
+                    return false;
+                }
             }
         }
         player.position = goal;
+        return true;
     }
 
-    bool pauseAfterStep(bool hurried) {
+    Pace pauseAfterStep(Pace pace) {
         const auto start = std::chrono::steady_clock::now();
-        while (std::chrono::steady_clock::now() - start < (hurried ? runningDelay : walkingDelay)) {
-            if (_kbhit() && _getch() == enter) {
-                hurried = true;
+        while (std::chrono::steady_clock::now() - start < (pace == Pace::Running ? runningDelay : walkingDelay)) {
+            const int key = _kbhit() ? _getch() : 0;
+            if (key == space) {
+                return Pace::Stopping;
+            }
+            if (key == enter) {
+                pace = Pace::Running;
             }
             std::this_thread::sleep_for(keyDelay);
         }
-        return hurried;
+        return pace;
     }
 
     void passTurn() {

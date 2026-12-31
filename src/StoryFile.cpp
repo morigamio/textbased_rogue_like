@@ -119,11 +119,13 @@ Presence presenceOf(const nlohmann::json& entry) {
 
 Exit exitOf(nlohmann::json entry) {
     const std::vector<std::string> words = names(entry, "words");
+    const std::string description = entry.value("description", "");
     if (words.empty() || entry.value("goto", "").empty()) {
         throw std::runtime_error("an exit needs \"words\" and \"goto\"");
     }
     entry.erase("words");
-    return {words, actionOf(entry)};
+    entry.erase("description");
+    return {words, actionOf(entry), description};
 }
 
 std::vector<Variant> variantsOf(const nlohmann::json& place, const char* field) {
@@ -176,6 +178,16 @@ void adapt(std::vector<std::string>& known, const nlohmann::json& changes, const
     known.insert(known.end(), added.begin(), added.end());
 }
 
+void adaptAll(std::map<std::string, std::vector<std::string>>& known, const nlohmann::json& changes) {
+    std::set<std::string> changed;
+    for (const auto& [key, synonyms] : changes.items()) {
+        changed.insert(key.starts_with('!') ? key.substr(1) : key);
+    }
+    for (const std::string& key : changed) {
+        adapt(known[key], changes, key);
+    }
+}
+
 Language loadLanguage(const std::filesystem::path& adventure) {
     std::vector<std::string> fillers;
     Language language;
@@ -185,18 +197,12 @@ Language loadLanguage(const std::filesystem::path& adventure) {
         }
         const nlohmann::json root = readJson(file);
         try {
-            allowOnly(root, {"fillers", "!fillers", "back", "!back", "path", "!path", "verbs"});
+            allowOnly(root, {"fillers", "!fillers", "back", "!back", "path", "!path", "directions", "verbs"});
             adapt(fillers, root, "fillers");
             adapt(language.back, root, "back");
             adapt(language.path, root, "path");
-            const nlohmann::json verbs = root.value("verbs", nlohmann::json::object());
-            std::set<std::string> changed;
-            for (const auto& [key, synonyms] : verbs.items()) {
-                changed.insert(key.starts_with('!') ? key.substr(1) : key);
-            }
-            for (const std::string& verb : changed) {
-                adapt(language.verbs[verb], verbs, verb);
-            }
+            adaptAll(language.directions, root.value("directions", nlohmann::json::object()));
+            adaptAll(language.verbs, root.value("verbs", nlohmann::json::object()));
         } catch (const std::exception& error) {
             throw std::runtime_error(file.string() + ": " + error.what());
         }

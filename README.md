@@ -32,11 +32,11 @@ adventures/
 - `items.json` (optional): the items that occur in the adventure, each under its key
 - `language/english.json` (optional): changes to the words of the engine, see below
 - `scenes/`: the maps, one PNG per scene; `scene` in `story.json` names the one that is played
-- `legend.json`: what each colour on the maps means: glyph, name, description, `walkable`, `hidden` and `role` (`ground`, `start`, `waypoint`, `path`, `wanderer`). A tile has the colour it was painted in, unless `displayColor` sets another one.
+- `legend.json`: what each colour on the maps means: glyph, name, description, `walkable`, `hidden` and `role` (`ground`, `start`, `waypoint`, `path`, `wanderer`) and `offPath`, the answer when the hero stands on a path and wants to go that way. A tile has the colour it was painted in, unless `displayColor` sets another one.
 
 The verbs every adventure can use, with their synonyms, are in `language/english.json`, together with the words that are ignored.
 
-An adventure can bring its own `language/english.json` of the same form. A list adds words. With an exclamation mark before the key only the words in the list count. `fillers`, `back` (words for the way the hero came) and `path` (words for the path itself) work the same way:
+An adventure can bring its own `language/english.json` of the same form. A list adds words. With an exclamation mark before the key only the words in the list count. `fillers`, `back` (words for the way the hero came) and `path` (words for the path itself) and the lists in `directions` work the same way:
 
 ```json
 {
@@ -73,6 +73,8 @@ The hero travels on painted paths only: pixels with the role `path`, from one wa
     { "words": ["darklake", "lake"], "if": "read_signpost", "goto": "bridge" }
 ]
 ```
+
+While walking, Enter makes the hero run and the space bar stops them on the spot. From there "go on" leads to the goal and "go back" to where they came from; north, east, south and west follow the painted path around the hero, not the words of the exit. An exit can have a `description`, shown at the top while the hero stands on this path, in either direction. What the action of an exit does happens on arrival.
 
 Of several exits with the same `words`, the first whose condition holds counts. The word alone is enough ("west"). "go back" takes the exit the hero came from and needs no entry. "follow the path" takes the only exit that does not lead back; if there are several, the game names the first word of each and asks.
 

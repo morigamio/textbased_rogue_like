@@ -200,7 +200,7 @@ Action Story::followPath() const {
     for (const Exit& exit : here().exits) {
         std::vector<Exit>& ways = exit.action.destination == cameFrom ? back : onward;
         const bool known = std::any_of(ways.begin(), ways.end(), [&](const Exit& way) { return way.action.destination == exit.action.destination; });
-        if (offers(exit.action) && !known) {
+        if (offers(exit.action) && !known && !exit.action.destination.empty()) {
             ways.push_back(exit);
         }
     }
@@ -333,14 +333,100 @@ void Story::perform(const Action& action) {
     }
     if (!action.destination.empty()) {
         const std::vector<Exit>& exits = here().exits;
-        if (std::any_of(exits.begin(), exits.end(), [&](const Exit& exit) { return exit.action.destination == action.destination; })) {
+        if (journey) {
+            cameFrom = originId(action);
+        } else if (std::any_of(exits.begin(), exits.end(), [&](const Exit& exit) { return exit.action.destination == action.destination; })) {
             cameFrom = current;
         }
         current = action.destination;
+        journey.reset();
         returning = !visited.insert(current).second;
         addOnce(insights, here().journal);
         if (lastText.empty()) {
             lastText = fitting(here().arrival);
         }
     }
+}
+
+const Place& Story::originOf(const Action& travel) const {
+    return allPlaces.at(originId(travel));
+}
+
+const std::string& Story::originId(const Action& travel) const {
+    if (!journey) {
+        return current;
+    }
+    return travel.destination == journey->onward.destination ? journey->back.destination : journey->onward.destination;
+}
+
+void Story::halt(const Action& travel, const std::map<std::string, Bearing>& bearings) {
+    const std::string from = originId(travel);
+    const std::string to = travel.destination;
+    Action onward = travel;
+    onward.condition = {};
+    onward.whitelist.clear();
+    onward.blacklist.clear();
+    Action back;
+    back.destination = from;
+    back.turns = {{currentWeather, 1}};
+    if (journey) {
+        back = journey->onward.destination == from ? journey->onward : journey->back;
+    }
+    Exit ahead{namesOf(from, to), onward, ""};
+    Exit behind{namesOf(to, from), back, ""};
+    std::vector<Exit> blocked;
+    for (const auto& [direction, bearing] : bearings) {
+        const auto words = knownWords.language.directions.find(direction);
+        if (words == knownWords.language.directions.end()) {
+            continue;
+        }
+        if (bearing.way == Way::Blocked) {
+            Action answer;
+            answer.turns = {{currentWeather, 0}};
+            answer.text = bearing.text.empty() ? "The path does not lead there." : bearing.text;
+            blocked.push_back({words->second, answer, ""});
+        } else {
+            std::vector<std::string>& names = bearing.way == Way::Onward ? ahead.words : behind.words;
+            names.insert(names.end(), words->second.begin(), words->second.end());
+        }
+    }
+    Place wayside;
+    wayside.title = "On the Path";
+    wayside.description = {{{}, pathDescription(from, to)}};
+    wayside.verbs["go"] = {onward};
+    wayside.exits = {ahead, behind};
+    wayside.exits.insert(wayside.exits.end(), blocked.begin(), blocked.end());
+    journey = Journey{onward, back, wayside};
+    cameFrom = from;
+    lastText = "You stop.";
+}
+
+std::vector<std::string> Story::namesOf(const std::string& from, const std::string& to) const {
+    const auto& directions = knownWords.language.directions;
+    std::vector<std::string> names;
+    for (const Exit& exit : allPlaces.at(from).exits) {
+        if (exit.action.destination != to || !holds(exit.action.condition)) {
+            continue;
+        }
+        for (const std::string& word : exit.words) {
+            const bool compass = std::any_of(directions.begin(), directions.end(), [&](const auto& direction) {
+                return std::find(direction.second.begin(), direction.second.end(), word) != direction.second.end();
+            });
+            if (!compass) {
+                addOnce(names, word);
+            }
+        }
+    }
+    return names;
+}
+
+std::string Story::pathDescription(const std::string& from, const std::string& to) const {
+    for (const auto& [start, end] : {std::pair{from, to}, std::pair{to, from}}) {
+        for (const Exit& exit : allPlaces.at(start).exits) {
+            if (exit.action.destination == end && !exit.description.empty()) {
+                return exit.description;
+            }
+        }
+    }
+    return "You are on the path.";
 }
