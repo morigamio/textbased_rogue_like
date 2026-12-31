@@ -70,7 +70,7 @@ private:
     static constexpr int pageDown = 81;
     static constexpr int page = 10;
     static constexpr std::size_t longestInput = 80;
-    static constexpr auto walkingDelay = std::chrono::milliseconds(500);
+    static constexpr auto walkingDelay = std::chrono::milliseconds(250);
     static constexpr auto runningDelay = std::chrono::milliseconds(25);
     static constexpr auto keyDelay = std::chrono::milliseconds(10);
 
