@@ -6,6 +6,13 @@
 
 namespace {
 
+const std::string pathId = "path";
+const std::string visitedFlag = "visited";
+
+Thing wayOut(std::vector<std::string> words, const Action& action) {
+    return {std::move(words), {{"go", {action}}, {"take", {action}}}};
+}
+
 void addOnce(std::vector<std::string>& list, const std::string& entry) {
     if (!entry.empty() && std::find(list.begin(), list.end(), entry) == list.end()) {
         list.push_back(entry);
@@ -33,7 +40,8 @@ Story::Story(std::string scene, Weather weather, std::map<std::string, Place> pl
             throw std::runtime_error("the item \"" + id + "\" is in the adventure and in the character");
         }
     }
-    std::set<std::string> learnable;
+    std::set<std::string> learnable{visitedFlag};
+    visited.insert(current);
     std::set<std::string> tags;
     auto learnFrom = [&](const std::vector<Action>& actions) {
         for (const Action& action : actions) {
@@ -56,6 +64,9 @@ Story::Story(std::string scene, Weather weather, std::map<std::string, Place> pl
     for (const auto& [id, place] : allPlaces) {
         for (const auto& [verb, actions] : place.verbs) {
             learnFrom(actions);
+        }
+        for (const Exit& exit : place.exits) {
+            learnFrom({exit.action});
         }
         tags.insert(place.tags.begin(), place.tags.end());
     }
@@ -122,8 +133,16 @@ Story::Story(std::string scene, Weather weather, std::map<std::string, Place> pl
         throw std::runtime_error("the story starts at the unknown place \"" + current + "\"");
     }
     for (const auto& [id, place] : allPlaces) {
+        for (const std::vector<Variant>& variants : {place.description, place.arrival}) {
+            for (const Variant& variant : variants) {
+                checkFlags(variant.condition, "place \"" + id + "\"");
+            }
+        }
         checkPresences(place.things, "place \"" + id + "\"");
         checkVerbs(place.verbs, "place \"" + id + "\"");
+        for (const Exit& exit : place.exits) {
+            checkActions({exit.action}, "place \"" + id + "\", exit to \"" + exit.action.destination + "\"");
+        }
     }
     addOnce(insights, here().journal);
     checkPresences(knownWords.everywhere, "\"things\" in story.json");
@@ -138,7 +157,15 @@ bool Story::holds(const Condition& condition) const {
     for (const auto& [item, count] : carried()) {
         known.insert(item);
     }
+    if (returning) {
+        known.insert(visitedFlag);
+    }
     return condition.holds(known);
+}
+
+std::string Story::fitting(const std::vector<Variant>& variants) const {
+    const auto variant = std::find_if(variants.begin(), variants.end(), [&](const Variant& candidate) { return holds(candidate.condition); });
+    return variant == variants.end() ? "" : variant->text;
 }
 
 bool Story::offers(const Action& action) const {
@@ -150,8 +177,52 @@ bool Story::offers(const Action& action) const {
     return allowedHere && !forbiddenHere && affordable && action.turns.contains(currentWeather) && holds(action.condition);
 }
 
+std::map<std::string, Thing> Story::waysOut() const {
+    std::map<std::string, Thing> ways;
+    std::set<std::vector<std::string>> taken;
+    for (std::size_t i = 0; i < here().exits.size(); ++i) {
+        const Exit& exit = here().exits[i];
+        if (!offers(exit.action) || !taken.insert(exit.words).second) {
+            continue;
+        }
+        std::vector<std::string> words = exit.words;
+        if (exit.action.destination == cameFrom) {
+            words.insert(words.end(), knownWords.language.back.begin(), knownWords.language.back.end());
+        }
+        ways["exit " + std::to_string(i)] = wayOut(std::move(words), exit.action);
+    }
+    return ways;
+}
+
+Action Story::followPath() const {
+    std::vector<Exit> onward;
+    std::vector<Exit> back;
+    for (const Exit& exit : here().exits) {
+        std::vector<Exit>& ways = exit.action.destination == cameFrom ? back : onward;
+        const bool known = std::any_of(ways.begin(), ways.end(), [&](const Exit& way) { return way.action.destination == exit.action.destination; });
+        if (offers(exit.action) && !known) {
+            ways.push_back(exit);
+        }
+    }
+    const std::vector<Exit>& ways = onward.empty() ? back : onward;
+    if (ways.size() == 1) {
+        return ways.front().action;
+    }
+    Action question;
+    question.turns = {{currentWeather, 0}};
+    question.text = "The path leads ";
+    for (std::size_t i = 0; i < ways.size(); ++i) {
+        question.text += (i == 0 ? "" : i + 1 == ways.size() ? " and " : ", ") + ways[i].words.front();
+    }
+    question.text += ". Which way?";
+    return question;
+}
+
 std::map<std::string, Thing> Story::presentThings() const {
-    std::map<std::string, Thing> present;
+    std::map<std::string, Thing> present = waysOut();
+    if (!present.empty()) {
+        present[pathId] = wayOut(knownWords.language.path, followPath());
+    }
     for (const std::vector<Presence>& presences : {here().things, knownWords.everywhere}) {
         for (const Presence& presence : presences) {
             if (holds(presence.condition)) {
@@ -189,7 +260,17 @@ Attempt Story::attempt(const std::string& input) const {
     }
     const Mentions spoken = language.mentioned(said, language.verbs);
     const std::vector<std::string>& verbs = spoken.ids;
-    const std::vector<std::string> named = language.mentioned(said, thingNames).ids;
+    const Mentions things = language.mentioned(said, thingNames);
+    std::vector<std::string> named = things.ids;
+    std::stable_partition(named.begin(), named.end(), [](const std::string& id) { return id != pathId; });
+    if (verbs.empty() && things.unknown.empty()) {
+        const std::map<std::string, Thing> ways = waysOut();
+        for (const std::string& id : named) {
+            if (ways.contains(id)) {
+                return {"go", id, true, ways.at(id).verbs.at("go").front()};
+            }
+        }
+    }
     for (const std::string& verb : verbs) {
         for (const std::string& id : named) {
             if (const Action* action = reaction(present.at(id).verbs, verb, named)) {
@@ -251,10 +332,15 @@ void Story::perform(const Action& action) {
         flags.insert(action.flag);
     }
     if (!action.destination.empty()) {
+        const std::vector<Exit>& exits = here().exits;
+        if (std::any_of(exits.begin(), exits.end(), [&](const Exit& exit) { return exit.action.destination == action.destination; })) {
+            cameFrom = current;
+        }
         current = action.destination;
+        returning = !visited.insert(current).second;
         addOnce(insights, here().journal);
         if (lastText.empty()) {
-            lastText = here().arrival;
+            lastText = fitting(here().arrival);
         }
     }
 }

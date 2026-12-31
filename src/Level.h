@@ -16,7 +16,7 @@ struct Position {
     bool operator==(const Position&) const = default;
 };
 
-enum class Role { Tile, Ground, Start, Waypoint, Wanderer };
+enum class Role { Tile, Ground, Start, Waypoint, Path, Wanderer };
 
 struct Kind {
     std::string glyphs;

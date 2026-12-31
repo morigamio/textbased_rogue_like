@@ -127,8 +127,8 @@ std::string_view weatherName(Weather weather) {
     return "";
 }
 
-std::vector<std::string> descriptionLines(const Place& place) {
-    return wrap(place.text, regionBox.w - 4);
+std::vector<std::string> descriptionLines(const std::string& description) {
+    return wrap(description, regionBox.w - 4);
 }
 
 void drawRegion(Screen& screen, const Theme& colors, const Story& story, int turn) {
@@ -137,7 +137,7 @@ void drawRegion(Screen& screen, const Theme& colors, const Story& story, int tur
     const std::string conditions = " " + std::string(weatherName(story.weather())) + " · Turn " + std::to_string(turn) + " ";
     screen.text(box.x + box.w - 2 - static_cast<int>(glyphs(conditions).size()), box.y, conditions, colors.dim);
     int y = box.y + 1;
-    for (const std::string& line : descriptionLines(story.here())) {
+    for (const std::string& line : descriptionLines(story.description())) {
         screen.text(box.x + 2, y++, line, colors.text);
     }
 }
@@ -266,8 +266,8 @@ void drawItem(Screen& screen, const Theme& colors, const Item& item, bool takeab
 
 }
 
-int Hud::descriptionRowsNeeded(const Place& place) {
-    return static_cast<int>(descriptionLines(place).size());
+int Hud::descriptionRowsNeeded(const std::string& description) {
+    return static_cast<int>(descriptionLines(description).size());
 }
 
 void Hud::scrollChat(int rows, const std::vector<Message>& chat) {

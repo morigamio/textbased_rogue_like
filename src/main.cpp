@@ -171,11 +171,13 @@ private:
 
     void walkTo(const Place& place) {
         const Position goal = place.position.value_or(player.position);
-        for (Position step : Routes(level, player.position).path(goal)) {
-            player.position = step;
-            passTurn();
-            render();
-            std::this_thread::sleep_for(stepDelay);
+        for (Position stop : {story.here().position.value_or(player.position), goal}) {
+            for (Position step : Routes(level, player.position).path(stop)) {
+                player.position = step;
+                passTurn();
+                render();
+                std::this_thread::sleep_for(stepDelay);
+            }
         }
         player.position = goal;
     }
@@ -249,7 +251,7 @@ bool check(const std::filesystem::path& adventure) {
         }
         const Level level = loadLevel(adventure, story.scene());
         problems = misplacedPlaces(story, level);
-        for (const std::vector<std::string>& found : {unusedWaypoints(story, level), ambiguousWords(story), unusedFlags(story)}) {
+        for (const std::vector<std::string>& found : {unusedWaypoints(story, level), mismatchedExits(story, level), ambiguousWords(story), unusedFlags(story)}) {
             problems.insert(problems.end(), found.begin(), found.end());
         }
     } catch (const std::exception& error) {

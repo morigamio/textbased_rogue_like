@@ -97,16 +97,27 @@ struct Attempt {
     Action action;
 };
 
+struct Variant {
+    Condition condition;
+    std::string text;
+};
+
+struct Exit {
+    std::vector<std::string> words;
+    Action action;
+};
+
 struct Place {
     std::string title;
-    std::string text;
+    std::vector<Variant> description;
     std::optional<Position> position;
     std::vector<std::string> tags;
     std::string symbol;
     std::vector<Presence> things;
     Reactions verbs;
     std::string journal;
-    std::string arrival;
+    std::vector<Variant> arrival;
+    std::vector<Exit> exits;
 };
 
 class Story {
@@ -116,6 +127,7 @@ public:
     const std::string& scene() const { return sceneName; }
     const std::map<std::string, Place>& places() const { return allPlaces; }
     const Place& here() const { return allPlaces.at(current); }
+    std::string description() const { return fitting(here().description); }
     const std::string& actionText() const { return lastText; }
     Outcome outcome() const { return currentOutcome; }
     const std::vector<std::string>& journal() const { return insights; }
@@ -133,7 +145,10 @@ public:
 
 private:
     bool holds(const Condition& condition) const;
+    std::string fitting(const std::vector<Variant>& variants) const;
     bool offers(const Action& action) const;
+    std::map<std::string, Thing> waysOut() const;
+    Action followPath() const;
     std::map<std::string, Thing> presentThings() const;
     const Action* reaction(const Reactions& reactions, const std::string& verb, const std::vector<std::string>& named) const;
 
@@ -141,6 +156,9 @@ private:
     Weather currentWeather;
     std::map<std::string, Place> allPlaces;
     std::string current;
+    std::string cameFrom;
+    std::set<std::string> visited;
+    bool returning = false;
     Vocabulary knownWords;
     std::map<std::string, Item> knownItems;
     Character character;

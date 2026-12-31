@@ -32,11 +32,11 @@ adventures/
 - `items.json` (optional): the items that occur in the adventure, each under its key
 - `language/english.json` (optional): changes to the words of the engine, see below
 - `scenes/`: the maps, one PNG per scene; `scene` in `story.json` names the one that is played
-- `legend.json`: what each colour on the maps means: glyph, name, description, `walkable`, `hidden` and `role` (`ground`, `start`, `waypoint`, `wanderer`). A tile has the colour it was painted in, unless `displayColor` sets another one.
+- `legend.json`: what each colour on the maps means: glyph, name, description, `walkable`, `hidden` and `role` (`ground`, `start`, `waypoint`, `path`, `wanderer`). A tile has the colour it was painted in, unless `displayColor` sets another one.
 
 The verbs every adventure can use, with their synonyms, are in `language/english.json`, together with the words that are ignored.
 
-An adventure can bring its own `language/english.json` of the same form. A list adds words. With an exclamation mark before the key only the words in the list count. `fillers` and `!fillers` work the same way:
+An adventure can bring its own `language/english.json` of the same form. A list adds words. With an exclamation mark before the key only the words in the list count. `fillers`, `back` (words for the way the hero came) and `path` (words for the path itself) work the same way:
 
 ```json
 {
@@ -57,14 +57,31 @@ The player types what to do. There are places, things in them, and verbs that sa
 
 `story.json` holds `version`, `scene`, `weather` (`sunny`, `cloudy` or `rainy`), the `start` place, `verbs`, the general answers, and `things` that are everywhere, such as the hero's clothes.
 
-A place has a `title`, a `text` that always stays, `things`, `verbs` for what needs no thing, such as looking around, `arrival`, what the player reads on getting there unless the action has a `text` of its own, `journal`, an insight for the Journal on arrival, `tags` that say what the place is, such as `underwater`, and optionally `symbol`, the character that shows it on the map (without one you only see the ground), and `at`, its cell on the map (`[column, row]`, counted from 0). `at` must be a pixel with the role `waypoint` or the start; `--check` also reports waypoint pixels without a place, words that mean two things at one place, and flags that are set but never asked for. Without `at` the hero stays put, for example when diving.
+A place has a `title`, a `description`, shown at the top while the hero is there, `things`, `verbs` for what needs no thing, such as looking around, `arrival`, the answer in the history on getting there unless the action has a `text` of its own, `journal`, an insight for the Journal on arrival, `tags` that say what the place is, such as `underwater`, and optionally `symbol`, the character that shows it on the map (without one you only see the ground), and `at`, its cell on the map (`[column, row]`, counted from 0). `at` must be a pixel with the role `waypoint` or the start; `--check` also reports waypoint pixels without a place, words that mean two things at one place, exits without a painted path, painted paths without an exit, and flags that are set but never asked for. Without `at` the hero stays put, for example when diving.
+
+`description` and `arrival` can be a list, of which the first entry whose condition holds counts; the last one has no condition. `visited` holds when the hero has been at this place before, without any action setting it:
+
+```json
+"arrival": [{ "if": "visited", "text": "You are back at the fork." }, "You reach a fork."]
+```
+
+The hero travels on painted paths only: pixels with the role `path`, from one waypoint to the next. Every painted path is an exit of the places at both ends. An exit is an action with `words`, what the player can call this way at this place, and `goto`, the place at the other end:
+
+```json
+"exits": [
+    { "words": "west", "goto": "bridge" },
+    { "words": ["darklake", "lake"], "if": "read_signpost", "goto": "bridge" }
+]
+```
+
+Of several exits with the same `words`, the first whose condition holds counts. The word alone is enough ("west"). "go back" takes the exit the hero came from and needs no entry. "follow the path" takes the only exit that does not lead back; if there are several, the game names the first word of each and asks.
 
 | Field of an action | Meaning |
 |---|---|
 | `if`, `unless` | flags, statuses or carried items that must, or must not, hold; one name or a list |
 | `whitelist`, `blacklist` | place tags: only at places with one of these tags, or not at places with one of them; without either the action is offered everywhere |
-| `text` | what happens, shown in the story below what the player typed |
-| `goto` | the place this leads to; the hero walks there on the map, or simply appears there if no path leads to it |
+| `text` | the answer to the action, shown in the history below what the player typed |
+| `goto` | the place this leads to; the hero walks there on the map, or simply appears there if no path leads to it; a way along a path belongs in `exits` |
 | `setFlag` | a flag that is set from now on |
 | `journal` | an insight for the Journal |
 | `addStatus`, `removeStatus` | a status such as Wet |
@@ -124,7 +141,7 @@ Mistyped fields, unknown places and flags that no action sets are reported when 
 
 What works:
 
-- HUD with Hero, Status, Belt, the description of the place, map view, Journal and the story so far, which scrolls with the arrow and page keys
+- HUD with Hero, Status, Belt, the description of the place, map view, Journal and the history of inputs and answers, which scrolls with the arrow and page keys
 - Bag (`i`) and Character (`c`) windows, three colour themes (`t`)
 - Places with actions, conditions and consequences, read from the story file
 - Creatures that wander around the spot where they were drawn, one step per turn, after the player

@@ -14,6 +14,8 @@ struct Mentions {
 struct Language {
     std::set<std::string> fillers;
     std::map<std::string, std::vector<std::string>> verbs;
+    std::vector<std::string> back;
+    std::vector<std::string> path;
 
     std::vector<std::string> words(std::string_view text) const;
     Mentions mentioned(const std::vector<std::string>& input,

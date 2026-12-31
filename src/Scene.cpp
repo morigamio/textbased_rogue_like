@@ -16,7 +16,7 @@ namespace {
 
 Role roleOf(const std::string& name) {
     static const std::map<std::string, Role> roles = {
-        {"tile", Role::Tile}, {"ground", Role::Ground}, {"start", Role::Start}, {"waypoint", Role::Waypoint}, {"wanderer", Role::Wanderer}};
+        {"tile", Role::Tile}, {"ground", Role::Ground}, {"start", Role::Start}, {"waypoint", Role::Waypoint}, {"path", Role::Path}, {"wanderer", Role::Wanderer}};
     auto role = roles.find(name);
     if (role == roles.end()) {
         throw std::runtime_error("unknown role \"" + name + "\"");

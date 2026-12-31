@@ -1,17 +1,29 @@
 {
-    "signpost": {
-        "title": "The Signpost",
-        "arrival": "You reach the signpost.",
+    "path_southeast": {
+        "title": "The Path",
+        "arrival": "You are back where you started.",
+        "at": [216, 78],
+        "description": "Ahead of you, a path leads through the forest.",
+        "exits": [{ "words": ["north", "ahead", "forward"], "goto": "fork_southeast" }]
+    },
+    "fork_southeast": {
+        "title": "The Fork in the Southeast",
+        "arrival": [{ "if": "visited", "text": "You are back at the fork." }, "You reach a fork."],
         "at": [215, 66],
         "symbol": "|",
-        "text": "Grassland as far as you can see, dotted with small groves. In front of you, a post leans crookedly in the ground.",
+        "description": "Grassland as far as you can see, dotted with small groves. In front of you, a post leans crookedly in the ground. The path forks here, west and north.",
         "things": [
             "crooked_post",
             { "thing": "wooden_sign", "if": "read_signpost" },
             { "thing": "scratches", "if": "saw_sign" },
-            { "thing": "knife_under_sign", "if": "lifted_sign", "unless": "took_knife" },
-            { "thing": "way_darklake", "if": "read_signpost" },
-            { "thing": "way_old_forest", "if": "read_signpost" }
+            { "thing": "knife_under_sign", "if": "lifted_sign", "unless": "took_knife" }
+        ],
+        "exits": [
+            { "words": "west", "goto": "bridge" },
+            { "words": ["darklake", "lake"], "if": "read_signpost", "goto": "bridge" },
+            { "words": "north", "goto": "old_forest" },
+            { "words": ["old forest", "forest"], "if": "read_signpost", "goto": "old_forest" },
+            { "words": "south", "goto": "path_southeast" }
         ],
         "verbs": { "examine": { "text": "Grass, a few groves in the distance, and the crooked post in front of you." } }
     },
@@ -19,22 +31,59 @@
         "title": "The Old Forest",
         "arrival": "You reach the edge of the old forest.",
         "at": [155, 26],
-        "text": "Dark trunks stand close together. A narrow path leads inside.",
-        "things": ["way_signpost"]
+        "description": "Dark trunks stand close together. A narrow path crosses the river and leads inside, then splits north and east.",
+        "exits": [
+            { "words": ["south", "signpost", "fork"], "goto": "fork_southeast" },
+            { "words": "north", "goto": "west_gate" },
+            { "words": "east", "goto": "south_gate" }
+        ]
+    },
+    "west_gate": {
+        "title": "The West Gate",
+        "arrival": "You reach a closed gate.",
+        "at": [181, 8],
+        "description": "You stand before a closed gate. To the left and right the palisade runs on through the forest. You cannot see what lies behind it.",
+        "things": ["closed_gate"],
+        "exits": [
+            { "words": ["south", "old forest", "forest"], "goto": "old_forest" },
+            { "words": ["east", "other gate"], "goto": "south_gate" }
+        ]
+    },
+    "south_gate": {
+        "title": "The South Gate",
+        "arrival": "You reach a closed gate.",
+        "at": [199, 18],
+        "description": "You stand before a closed gate. To the left and right the palisade runs on through the forest. You cannot see what lies behind it.",
+        "things": ["closed_gate"],
+        "exits": [
+            { "words": ["west", "old forest", "forest"], "goto": "old_forest" },
+            { "words": ["north", "other gate"], "goto": "west_gate" }
+        ]
     },
     "bridge": {
         "title": "The Old Bridge",
-        "arrival": "You reach the old bridge.",
+        "arrival": [{ "if": "visited", "text": "You are back at the old bridge." }, "You reach the old bridge."],
         "at": [126, 62],
-        "text": "A bridge crosses the river. Old and solid. On the far side the path splits: a bright woodland trail to the left, a path along the river to the lake on the right.",
+        "description": "A bridge crosses the river. Old and solid. On the far side the path splits: a bright woodland trail to the left, a path along the river to the lake on the right.",
         "things": [
             "old_bridge",
             "river_water",
             { "thing": "coins_under_bridge", "if": "saw_glimmer", "unless": "took_coins" },
-            { "thing": "coin_trail", "if": "took_coins", "unless": "followed_coins" },
-            "way_lake",
-            "way_woodland",
-            "way_signpost"
+            { "thing": "coin_trail", "if": "took_coins", "unless": "followed_coins" }
+        ],
+        "exits": [
+            { "words": ["east", "signpost", "fork"], "goto": "fork_southeast" },
+            {
+                "words": ["north", "right", "lake", "darklake"],
+                "if": "took_coins",
+                "unless": "followed_coins",
+                "setFlag": "followed_coins",
+                "gold": 9,
+                "goto": "lake",
+                "text": "Again and again you wade into the clear water and collect nine more gold coins. The trail ends at the lake."
+            },
+            { "words": ["north", "right", "lake", "darklake"], "goto": "lake" },
+            { "words": ["west", "left", "woodland trail", "woodland", "trail"], "goto": "heath" }
         ],
         "verbs": {
             "examine": {
@@ -45,15 +94,27 @@
     "heath": {
         "title": "The Bright Trail",
         "arrival": "You reach the bright woodland trail.",
-        "at": [107, 63],
-        "text": "Bushes and tall grass, a tree here and there. Light falls on the path.",
-        "things": ["path"]
+        "at": [108, 64],
+        "description": "Bushes and tall grass, a tree here and there. Light falls on the path.",
+        "exits": [
+            { "words": ["east", "bridge", "signpost"], "goto": "bridge" },
+            { "words": ["north", "lake", "darklake"], "goto": "lake" },
+            { "words": ["west", "southwest"], "goto": "trail_end" }
+        ]
+    },
+    "trail_end": {
+        "title": "The End of the Bright Trail",
+        "arrival": "You leave the wood behind you.",
+        "at": [28, 75],
+        "description": "The trees thin out and open ground begins. Grey mountains rise ahead.",
+        "things": ["mountains"],
+        "exits": [{ "words": ["east", "woodland trail", "woodland", "wood", "forest", "trail"], "goto": "heath" }]
     },
     "lake": {
         "title": "The Darklake",
-        "arrival": "You reach the Darklake.",
+        "arrival": [{ "if": "visited", "text": "You are back at the Darklake." }, "You reach the Darklake."],
         "at": [63, 43],
-        "text": "Mountains rise majestically on the horizon. Three rivers join and flow into the lake in the north-west. Reeds and stones line the shore, and here and there a dead tree juts out of the black water. It is deathly quiet. The surface does not stir.",
+        "description": "Mountains rise majestically on the horizon. Three rivers join and flow into the lake in the north-west. Reeds and stones line the shore, and here and there a dead tree juts out of the black water. It is deathly quiet. The surface does not stir.",
         "things": [
             "dark_water",
             "stones",
@@ -63,8 +124,11 @@
             "mountains",
             "rivers",
             "shore",
-            "path",
             { "thing": "shadow", "if": "saw_shadow" }
+        ],
+        "exits": [
+            { "words": ["east", "bridge", "signpost"], "goto": "bridge" },
+            { "words": ["south", "woodland trail", "woodland", "trail"], "goto": "heath" }
         ],
         "verbs": {
             "examine": {
@@ -79,7 +143,7 @@
     "treetop": {
         "title": "On the Dead Tree",
         "tags": "treetop",
-        "text": "You sit high up in the bare branches of the dead tree. The lake lies below you.",
+        "description": "You sit high up in the bare branches of the dead tree. The lake lies below you.",
         "things": ["ground", "treetop_branches", "far_shore", "mountains"],
         "verbs": {
             "examine": {
@@ -92,7 +156,7 @@
         "title": "In the Darklake",
         "arrival": "The water closes over your head. Ice cold.",
         "tags": "underwater",
-        "text": "Pitch-black darkness surrounds you. You cannot see anything ahead. When you look up, you realise that you have been pulled deep into the lake.",
+        "description": "Pitch-black darkness surrounds you. You cannot see anything ahead. When you look up, you realise that you have been pulled deep into the lake.",
         "things": ["depth_1", "surface_1"],
         "verbs": {
             "examine": { "text": "Above you a faint shimmer of light. Below you nothing but black." },
@@ -104,7 +168,7 @@
         "title": "In the Darklake",
         "arrival": "You sink deeper.",
         "tags": "underwater",
-        "text": "You are slowly running out of breath. Something brushes your leg. A long shadow vanishes into the darkness. Then a deep, dull rumble comes through the water.",
+        "description": "You are slowly running out of breath. Something brushes your leg. A long shadow vanishes into the darkness. Then a deep, dull rumble comes through the water.",
         "things": ["depth_2", "surface_2"],
         "verbs": {
             "examine": { "text": "The light above you is getting smaller." },
@@ -116,7 +180,7 @@
         "title": "In the Darklake",
         "arrival": "You sink deeper still.",
         "tags": "underwater",
-        "text": "Everything goes black before your eyes.",
+        "description": "Everything goes black before your eyes.",
         "things": ["depth_3", "surface_3"],
         "verbs": {
             "examine": { "text": "You can hardly tell up from down." },

@@ -23,13 +23,18 @@ int main() {
     };
     const std::filesystem::path adventure = std::filesystem::path(ADVENTURES_DIR) / "first_campaign";
     const Character ash = loadCharacter(std::filesystem::path(CHARACTERS_DIR) / "ash.json");
-    const Story fresh = loadStory(adventure, ash);
+    const Story beginning = loadStory(adventure, ash);
+    Story fresh = beginning;
+    fresh.perform(fresh.attempt("follow the path").action);
 
     const Level level = loadLevel(adventure, fresh.scene());
     check(misplacedPlaces(fresh, level).empty(), "every place lies on a waypoint pixel");
 
     for (const auto& [id, place] : fresh.places()) {
-        check(Hud::descriptionRowsNeeded(place) <= Hud::descriptionRows, id + " needs " + std::to_string(Hud::descriptionRowsNeeded(place)) + " rows");
+        for (const Variant& variant : place.description) {
+            const int rows = Hud::descriptionRowsNeeded(variant.text);
+            check(rows <= Hud::descriptionRows, id + " needs " + std::to_string(rows) + " rows");
+        }
     }
 
     std::set<std::string> visited;
@@ -51,7 +56,12 @@ int main() {
                 tryAll(story.vocabulary().things.at(presence.thing).verbs, presence.thing);
             }
         }
-        std::string state = story.here().title + story.here().text + '|' + std::to_string(static_cast<int>(story.outcome()));
+        std::string state = story.here().title + story.description() + '|' + std::to_string(static_cast<int>(story.outcome()));
+        for (const Exit& exit : story.here().exits) {
+            if (const Attempt attempt = story.attempt("go " + exit.words.front()); attempt.matched) {
+                possible.push_back(attempt.action);
+            }
+        }
         for (const Action& action : possible) {
             state += '|' + action.text + action.destination;
         }
@@ -69,9 +79,10 @@ int main() {
             explore(next);
         }
     };
-    explore(fresh);
+    explore(beginning);
     check(visited.size() == fresh.places().size(), "every place can be visited");
     check(ambiguousWords(fresh).empty(), "every word of the campaign means one thing");
+    check(mismatchedExits(fresh, level).empty(), "every exit of the campaign has a painted path and the other way round");
     check(unusedFlags(fresh).empty(), "every flag of the campaign is asked for");
 
     auto play = [&](Story story, const std::vector<std::string>& inputs) {
@@ -87,6 +98,22 @@ int main() {
     check(leadsTo(fresh, "go to the lake").empty(), "the way is unknown before the signpost is read");
     const Story read = play(fresh, {"read the signpost"});
     check(leadsTo(read, "go west") == "bridge" && leadsTo(read, "walk to the old forest") == "old_forest", "the signpost shows the ways");
+    check(leadsTo(fresh, "west") == "bridge" && leadsTo(fresh, "go north") == "old_forest", "directions are known without the signpost");
+    const Attempt asked = fresh.attempt("follow the path");
+    check(asked.action.destination.empty() && asked.action.text == "The path leads west and north. Which way?" && fresh.turns(asked.action) == 0, "a fork asks which way");
+    check(leadsTo(fresh, "follow the path west") == "bridge", "a direction answers the fork");
+    check(leadsTo(beginning, "go back").empty(), "at the start there is no way back");
+    check(leadsTo(beginning, "follow the path") == "fork_southeast" && !beginning.attempt("read the signpost").matched, "the signpost comes into play once the hero reaches it");
+    check(fresh.actionText() == "You reach a fork." && play(fresh, {"west", "go back"}).actionText() == "You are back at the fork.", "coming back reads differently");
+    check(leadsTo(fresh, "go back") == "path_southeast", "the hero can return to the start");
+    const Story forest = play(fresh, {"north"});
+    check(leadsTo(forest, "go back") == "fork_southeast" && leadsTo(forest, "west").empty(), "a direction belongs to its place");
+    const Story trailEnd = play(fresh, {"west", "west", "follow the path west"});
+    check(leadsTo(trailEnd, "follow the path") == "heath", "at the end of a path it leads back");
+    check(leadsTo(play(fresh, {"west", "west", "go north"}), "go back") == "heath" && leadsTo(play(fresh, {"west", "north"}), "go back") == "bridge",
+          "back is where the hero came from");
+    check(leadsTo(play(fresh, {"west", "north", "climb the tree", "climb down"}), "go back") == "bridge", "a detour off the paths does not change the way back");
+    check(leadsTo(play(forest, {"north"}), "go through the gate").empty(), "the gate is closed");
     check(!read.attempt("pick up the knife").matched && !read.attempt("look at the scratches").matched, "nobody knows of the knife or the scratches yet");
     check(read.attempt("pick up the knife").action.text == "You have no use for that.", "an unknown word is not taken for something else");
     const Story lifted = play(read, {"look at the sign", "examine the scratches", "pick up the sign", "look at the knife"});
@@ -155,7 +182,7 @@ int main() {
     auto storyAt = [](std::vector<Position> positions) {
         std::map<std::string, Place> places;
         for (const Position& position : positions) {
-            places["p" + std::to_string(position.x)] = {"P", "x", position, {}, "", {}, {}};
+            places["p" + std::to_string(position.x)] = {"P", {{{}, "x"}}, position, {}, "", {}, {}};
         }
         return Story("corridor", Weather::Sunny, places, places.begin()->first);
     };
@@ -171,7 +198,7 @@ int main() {
         hide.whitelist = std::move(whitelist);
         hide.blacklist = std::move(blacklist);
         hide.turns = {{Weather::Sunny, 1}};
-        const std::map<std::string, Place> shelters{{"cave", {"C", "x", {}, {"sheltered", "dark"}, "", {}, {}}}, {"field", {"F", "x", {}, {}, "", {}, {}}}};
+        const std::map<std::string, Place> shelters{{"cave", {"C", {{{}, "x"}}, {}, {"sheltered", "dark"}, "", {}, {}}}, {"field", {"F", {{{}, "x"}}, {}, {}, "", {}, {}}}};
         const Vocabulary words{{{}, {{"hide", {}}}}, {}, {{"spot", {{}, {{"hide", {hide}}}}}}, "", {{"spot", {}}}};
         return Story("m", weather, shelters, place, words).attempt("hide").matched;
     };
@@ -184,7 +211,7 @@ int main() {
     std::filesystem::create_directories(draft);
     std::ofstream(draft / "story.json") << R"({"version":1,"scene":"m","start":"a"})";
     auto rejects = [&](const std::string& action, const std::string& message) {
-        std::ofstream(draft / "places.json") << R"({"a":{"title":"A","text":"x","verbs":{"go":)" + action + "}}}";
+        std::ofstream(draft / "places.json") << R"({"a":{"title":"A","description":"x","verbs":{"go":)" + action + "}}}";
         try {
             loadStory(draft);
         } catch (const std::runtime_error& error) {
@@ -195,16 +222,29 @@ int main() {
     check(rejects(R"({"goto":"b"})", "unknown place \"b\""), "names an unknown destination");
     check(rejects(R"({"evnt":"y"})", "unknown field \"evnt\""), "names a mistyped field");
     check(rejects(R"({"win":true,"lost":true})", "both"), "an action cannot win and lose");
-    std::ofstream(draft / "places.json") << R"({"a":{"title":"A","text":"x","verbs":{"climb":{"win":true},"go":{}}}})";
+    std::ofstream(draft / "places.json") << R"({"a":{"title":"A","description":"x","verbs":{"climb":{"win":true},"go":{}}}})";
     Story race = loadStory(draft);
     race.perform(race.attempt("go").action);
     check(race.outcome() == Outcome::Open, "win and lost are false by default");
     race.perform(race.attempt("climb").action);
     check(race.outcome() == Outcome::Won, "a win ends the story");
+    std::ofstream(draft / "places.json")
+        << R"({"a":{"title":"A","description":[{"if":"opened","text":"open"},"closed"],"verbs":{"go":{"setFlag":"opened"}}}})";
+    Story gate = loadStory(draft);
+    check(gate.description() == "closed", "the entry without a condition is the normal case");
+    gate.perform(gate.attempt("go").action);
+    check(gate.description() == "open", "a flag changes the description at once");
+    std::ofstream(draft / "places.json") << R"({"a":{"title":"A","description":[{"if":"visited","text":"x"}]}})";
+    try {
+        loadStory(draft);
+        check(false, "a description without a normal case is reported");
+    } catch (const std::runtime_error& error) {
+        check(std::string(error.what()).find("without a condition") != std::string::npos, "a description without a normal case is reported");
+    }
     check(rejects(R"({"if":"y"})", "no action sets this flag"), "names a flag nobody sets");
     check(rejects(R"({"blacklist":"y"})", "asks for the tag \"y\""), "names a tag no place has");
     auto acceptsSymbol = [&](const std::string& fields) {
-        std::ofstream(draft / "places.json") << R"({"a":{"title":"A","text":"x","tags":[],)" + fields + "}}";
+        std::ofstream(draft / "places.json") << R"({"a":{"title":"A","description":"x","tags":[],)" + fields + "}}";
         try {
             return !loadStory(draft).here().symbol.empty();
         } catch (const std::runtime_error&) {
@@ -213,12 +253,12 @@ int main() {
     };
     check(acceptsSymbol(R"("at":[0,0],"symbol":"|")"), "a place can have a symbol");
     check(!acceptsSymbol(R"("at":[0,0],"symbol":"||")") && !acceptsSymbol(R"("symbol":"|")"), "a symbol is one character on the map");
-    std::ofstream(draft / "places.json") << R"({"a":{"title":"A","text":"x","journal":"Home."},"b":{"title":"B","text":"x"}})";
+    std::ofstream(draft / "places.json") << R"({"a":{"title":"A","description":"x","journal":"Home."},"b":{"title":"B","description":"x"}})";
     check(loadStory(draft).journal() == std::vector<std::string>{"Home."}, "a place can write into the journal");
-    std::ofstream(draft / "places.json") << R"({"a":{"title":"A","text":"x","verbs":{"go":{"setFlag":"went"}}}})";
+    std::ofstream(draft / "places.json") << R"({"a":{"title":"A","description":"x","verbs":{"go":{"setFlag":"went"}}}})";
     check(unusedFlags(loadStory(draft)).size() == 1, "a flag nothing asks for is reported");
     const Vocabulary twins{{{}, {{"look", {"see"}}}}, {}, {{"tree", {{"wood"}, {}}}, {"bench", {{"wood"}, {}}}}, "", {}};
-    const std::map<std::string, Place> park{{"a", {"A", "x", {}, {}, "", {{"tree", {}}, {"bench", {}}}, {}}}};
+    const std::map<std::string, Place> park{{"a", {"A", {{{}, "x"}}, {}, {}, "", {{"tree", {}}, {"bench", {}}}, {}}}};
     check(ambiguousWords(Story("m", Weather::Sunny, park, "a", twins)).size() == 1, "a word for two things at one place is reported");
     std::filesystem::remove_all(draft);
 
@@ -230,7 +270,7 @@ int main() {
     std::ofstream(campaign / "items.json") << R"({"key":{"name":"Rusty Key","glyph":"k","description":"d","verbs":{"enchant":{"win":true}}}})";
     std::ofstream(campaign / "story.json") << R"({"version":1,"scene":"m","start":"a"})";
     std::ofstream(campaign / "things.json") << R"({"box":{"verbs":{"take":{"addItem":"key"}}}})";
-    std::ofstream(campaign / "places.json") << R"({"a":{"title":"A","text":"x","things":["box"]}})";
+    std::ofstream(campaign / "places.json") << R"({"a":{"title":"A","description":"x","things":["box"]}})";
     Story quest = loadStory(campaign);
     check(!quest.attempt("bewitch the rusty key").matched, "an item that is not carried cannot be used");
     check(quest.takingOf("key").has_value(), "an item behind a verb can be taken from its window");

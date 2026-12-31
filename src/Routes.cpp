@@ -3,6 +3,18 @@
 #include <algorithm>
 #include <queue>
 
+namespace {
+
+bool onPath(const Level& level, Position position) {
+    if (!level.contains(position)) {
+        return false;
+    }
+    const Role role = level.at(position).role;
+    return role == Role::Path || role == Role::Waypoint || position == level.player().position;
+}
+
+}
+
 Routes::Routes(const Level& level, Position from)
     : width(level.width()), height(level.height()), distance(width * height, -1), previous(width * height, -1) {
     constexpr Position directions[] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -12,9 +24,12 @@ Routes::Routes(const Level& level, Position from)
     while (!open.empty()) {
         Position current = open.front();
         open.pop();
+        if (current != from && level.at(current).role == Role::Waypoint) {
+            continue;
+        }
         for (Position direction : directions) {
             Position next{current.x + direction.x, current.y + direction.y};
-            if (!level.walkable(next) || distance[index(next)] >= 0) {
+            if (!onPath(level, next) || distance[index(next)] >= 0) {
                 continue;
             }
             distance[index(next)] = distance[index(current)] + 1;

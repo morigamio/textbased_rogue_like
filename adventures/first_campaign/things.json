@@ -1,4 +1,12 @@
 {
+    "closed_gate": {
+        "synonyms": ["gate", "palisade", "wall", "fence"],
+        "verbs": {
+            "examine": { "text": "Heavy timber, barred from the inside. There is not even a gap to look through." },
+            "go": { "text": "The gate is closed. There is no way through." },
+            "climb": { "text": "The logs are smooth and pointed at the top. There is no way over." }
+        }
+    },
     "dark_water": {
         "synonyms": ["water", "lake", "darklake", "surface"],
         "verbs": {
@@ -96,10 +104,6 @@
         "synonyms": ["bank"],
         "verbs": { "go": { "turns": 5, "text": "You follow the shore for a while, find nothing new and return." } }
     },
-    "path": {
-        "synonyms": ["bridge", "back", "trail"],
-        "verbs": { "go": { "goto": "bridge" } }
-    },
     "shadow": {
         "verbs": { "examine": { "text": "The water lies still. But you know what you saw." } }
     },
@@ -154,18 +158,6 @@
                 "text": "You wipe the splinters off the blade and take the knife."
             }
         }
-    },
-    "way_darklake": {
-        "synonyms": ["darklake", "lake", "west"],
-        "verbs": { "go": { "goto": "bridge" } }
-    },
-    "way_old_forest": {
-        "synonyms": ["old forest", "forest", "north"],
-        "verbs": { "go": { "goto": "old_forest" } }
-    },
-    "way_signpost": {
-        "synonyms": ["signpost", "back", "post"],
-        "verbs": { "go": { "goto": "signpost" } }
     },
     "old_bridge": {
         "synonyms": ["bridge", "railing", "plank"],
@@ -249,37 +241,6 @@
                 "text": "Again and again you wade into the clear water and collect nine more gold coins. The trail ends at the lake."
             }
         }
-    },
-    "way_lake": {
-        "synonyms": ["lake", "darklake", "right"],
-        "verbs": {
-            "go": [
-                {
-                    "if": "took_coins",
-                    "unless": "followed_coins",
-                    "setFlag": "followed_coins",
-                    "gold": 9,
-                    "goto": "lake",
-                    "text": "Again and again you wade into the clear water and collect nine more gold coins. The trail ends at the lake."
-                },
-                { "goto": "lake" }
-            ],
-            "take": [
-                {
-                    "if": "took_coins",
-                    "unless": "followed_coins",
-                    "setFlag": "followed_coins",
-                    "gold": 9,
-                    "goto": "lake",
-                    "text": "Again and again you wade into the clear water and collect nine more gold coins. The trail ends at the lake."
-                },
-                { "goto": "lake" }
-            ]
-        }
-    },
-    "way_woodland": {
-        "synonyms": ["woodland trail", "woodland", "trail", "left"],
-        "verbs": { "go": { "goto": "heath" }, "take": { "goto": "heath" } }
     },
     "depth_1": {
         "synonyms": ["deeper", "down", "deep", "depth", "bottom"],

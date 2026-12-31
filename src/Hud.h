@@ -34,7 +34,7 @@ public:
     static constexpr int mapHeight = 21;
     static constexpr int descriptionRows = 5;
 
-    static int descriptionRowsNeeded(const Place& place);
+    static int descriptionRowsNeeded(const std::string& description);
 
     static Position camera(const Level& level, Position player);
 

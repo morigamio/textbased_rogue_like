@@ -2,7 +2,7 @@
     "version": 1,
     "scene": "level2",
     "weather": "sunny",
-    "start": "signpost",
+    "start": "path_southeast",
     "fallback": "Nothing happens.",
     "verbs": {
         "examine": "You notice nothing special.",

@@ -46,12 +46,16 @@ int main() {
     std::filesystem::remove_all(broken);
     check(rejected, "a colour missing from the legend is rejected");
 
-    const Kind walkable{".", Color(7), "", "", true, false, Role::Ground};
+    const Kind meadow{".", Color(7), "", "", true, false, Role::Ground};
+    const Kind trail{"=", Color(7), "", "", true, false, Role::Path};
+    const Kind stop{":", Color(7), "", "", true, true, Role::Waypoint};
     const Kind hero{"@", Color(7), "", "", false, false, Role::Start};
-    const Kind rock{"#", Color(7)};
-    const Level hall(3, {walkable, hero, rock}, {1, 2, 0, 0, 2, 0, 0, 0, 0});
-    check(Routes(hall, {0, 0}).path({2, 0}).size() == 6, "the hero walks around obstacles");
-    check(Routes(Level(3, {walkable, hero, rock}, {1, 2, 0}), {0, 0}).path({2, 0}).empty(), "there is no walk through a wall");
+    const Level detour(3, {meadow, hero, trail, stop}, {1, 0, 3, 2, 0, 2, 2, 2, 2});
+    check(Routes(detour, {0, 0}).path({2, 0}).size() == 6, "the hero follows the path, even if the meadow is shorter");
+    check(Routes(detour, {2, 0}).path({0, 0}).size() == 6, "the start lies on the path");
+    check(Routes(Level(3, {meadow, hero, trail, stop}, {1, 0, 3}), {0, 0}).path({2, 0}).empty(), "there is no walk without a path");
+    const Level row(5, {meadow, hero, trail, stop}, {1, 2, 3, 2, 3});
+    check(Routes(row, {0, 0}).path({2, 0}).size() == 2 && Routes(row, {0, 0}).path({4, 0}).empty(), "a path ends at the next waypoint");
 
     const Kind ground{".", Color(7), "", "", true, false, Role::Ground};
     const Kind wall{"#", Color(7)};

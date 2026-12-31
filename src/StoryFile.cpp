@@ -117,11 +117,46 @@ Presence presenceOf(const nlohmann::json& entry) {
     return {entry.at("thing").get<std::string>(), conditionOf(entry)};
 }
 
+Exit exitOf(nlohmann::json entry) {
+    const std::vector<std::string> words = names(entry, "words");
+    if (words.empty() || entry.value("goto", "").empty()) {
+        throw std::runtime_error("an exit needs \"words\" and \"goto\"");
+    }
+    entry.erase("words");
+    return {words, actionOf(entry)};
+}
+
+std::vector<Variant> variantsOf(const nlohmann::json& place, const char* field) {
+    std::vector<Variant> result;
+    if (!place.contains(field)) {
+        return result;
+    }
+    const nlohmann::json& value = place.at(field);
+    for (const nlohmann::json& entry : value.is_array() ? value : nlohmann::json::array({value})) {
+        if (entry.is_string()) {
+            result.push_back({{}, entry.get<std::string>()});
+        } else {
+            allowOnly(entry, {"if", "unless", "text"});
+            result.push_back({conditionOf(entry), entry.at("text").get<std::string>()});
+        }
+    }
+    if (result.empty() || !result.back().condition.all.empty() || !result.back().condition.none.empty()) {
+        throw std::runtime_error("the last \"" + std::string(field) + "\" must hold without a condition");
+    }
+    return result;
+}
+
 Place placeOf(const nlohmann::json& entry) {
-    allowOnly(entry, {"title", "at", "text", "tags", "symbol", "things", "verbs", "journal", "arrival"});
-    Place place{entry.at("title").get<std::string>(), entry.at("text").get<std::string>(), {}, names(entry, "tags"), entry.value("symbol", ""), {}, reactionsOf(entry), entry.value("journal", ""), entry.value("arrival", "")};
+    allowOnly(entry, {"title", "at", "description", "tags", "symbol", "things", "verbs", "journal", "arrival", "exits"});
+    Place place{entry.at("title").get<std::string>(), variantsOf(entry, "description"), {}, names(entry, "tags"), entry.value("symbol", ""), {}, reactionsOf(entry), entry.value("journal", ""), variantsOf(entry, "arrival"), {}};
+    if (place.description.empty()) {
+        throw std::runtime_error("\"description\" is missing");
+    }
     for (const nlohmann::json& thing : entry.value("things", nlohmann::json::array())) {
         place.things.push_back(presenceOf(thing));
+    }
+    for (const nlohmann::json& exit : entry.value("exits", nlohmann::json::array())) {
+        place.exits.push_back(exitOf(exit));
     }
     if (entry.contains("at")) {
         place.position = Position{entry.at("at").at(0).get<int>(), entry.at("at").at(1).get<int>()};
@@ -150,8 +185,10 @@ Language loadLanguage(const std::filesystem::path& adventure) {
         }
         const nlohmann::json root = readJson(file);
         try {
-            allowOnly(root, {"fillers", "!fillers", "verbs"});
+            allowOnly(root, {"fillers", "!fillers", "back", "!back", "path", "!path", "verbs"});
             adapt(fillers, root, "fillers");
+            adapt(language.back, root, "back");
+            adapt(language.path, root, "path");
             const nlohmann::json verbs = root.value("verbs", nlohmann::json::object());
             std::set<std::string> changed;
             for (const auto& [key, synonyms] : verbs.items()) {

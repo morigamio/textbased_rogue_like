@@ -1,5 +1,7 @@
 {
     "fillers": ["a", "an", "the", "i", "my", "your", "some", "at", "to", "in", "into", "on", "of", "over", "onto", "with", "toward", "under", "along", "around", "for", "and", "then"],
+    "back": ["back"],
+    "path": ["path", "trail", "track", "road", "way"],
     "verbs": {
         "climb": ["scale", "clamber"],
         "dive": [],
