@@ -113,7 +113,11 @@ int main() {
     check(leadsTo(play(fresh, {"west", "west", "go north"}), "go back") == "heath" && leadsTo(play(fresh, {"west", "north"}), "go back") == "bridge",
           "back is where the hero came from");
     check(leadsTo(play(fresh, {"west", "north", "climb the tree", "climb down"}), "go back") == "bridge", "a detour off the paths does not change the way back");
-    check(leadsTo(play(forest, {"north"}), "go through the gate").empty(), "the gate is closed");
+    const Story westGate = play(forest, {"north"});
+    const Story southGate = play(westGate, {"go to the south gate"});
+    check(leadsTo(westGate, "go through the gate").empty() && westGate.attempt("go east").action.text.starts_with("The gate is closed") &&
+              southGate.attempt("go north").action.text.starts_with("The gate is closed"),
+          "the gates are closed");
     Story paused = read;
     const std::map<std::string, Bearing> around{{"north", {Way::Onward, ""}}, {"east", {Way::Back, ""}}, {"south", {Way::Blocked, ""}}, {"west", {Way::Blocked, "Only bushes."}}};
     paused.halt(read.attempt("go west").action, around);

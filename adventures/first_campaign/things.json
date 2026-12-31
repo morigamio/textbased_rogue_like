@@ -1,4 +1,12 @@
 {
+    "through_west_gate": {
+        "synonyms": ["east"],
+        "verbs": { "go": { "text": "The gate is closed. There is no way through." } }
+    },
+    "through_south_gate": {
+        "synonyms": ["north"],
+        "verbs": { "go": { "text": "The gate is closed. There is no way through." } }
+    },
     "closed_gate": {
         "synonyms": ["gate", "palisade", "wall", "fence"],
         "verbs": {

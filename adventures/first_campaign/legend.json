@@ -2,6 +2,7 @@
     "#08080c": { "glyph": ".", "displayColor": "#4a8a4a", "walkable": true, "role": "ground", "offPath": "Only open meadow that way." },
     "#d97639": { "glyph": "#", "displayColor": "#af5f00" },
     "#ae6c00": { "glyph": "|", "name": "a fence", "description": "Weathered planks, taller than you.", "offPath": "The palisade blocks the way." },
+    "#4d3000": { "glyph": "X", "displayColor": "#d7a04b", "name": "a gate", "description": "Heavy timber, barred from the inside.", "offPath": "The gate is closed." },
     "#2f7d45": { "glyph": "&", "displayColor": "#005f00", "offPath": "The trees stand too close together." },
     "#73ad41": { "glyph": "*", "displayColor": "#3fb93f", "offPath": "You see only bushes that way." },
     "#1e3b69": { "glyph": "~", "displayColor": "#5fafd7", "offPath": "The water blocks the way." },

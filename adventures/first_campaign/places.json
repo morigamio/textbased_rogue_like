@@ -41,23 +41,23 @@
     "west_gate": {
         "title": "The West Gate",
         "arrival": "You reach a closed gate.",
-        "at": [181, 8],
+        "at": [180, 8],
         "description": "You stand before a closed gate. To the left and right the palisade runs on through the forest. You cannot see what lies behind it.",
-        "things": ["closed_gate"],
+        "things": ["closed_gate", "through_west_gate"],
         "exits": [
-            { "words": ["south", "old forest", "forest"], "goto": "old_forest" },
-            { "words": ["east", "other gate"], "goto": "south_gate" }
+            { "words": ["west", "old forest", "forest"], "goto": "old_forest" },
+            { "words": ["south gate", "other gate"], "goto": "south_gate" }
         ]
     },
     "south_gate": {
         "title": "The South Gate",
         "arrival": "You reach a closed gate.",
-        "at": [199, 18],
+        "at": [199, 19],
         "description": "You stand before a closed gate. To the left and right the palisade runs on through the forest. You cannot see what lies behind it.",
-        "things": ["closed_gate"],
+        "things": ["closed_gate", "through_south_gate"],
         "exits": [
-            { "words": ["west", "old forest", "forest"], "goto": "old_forest" },
-            { "words": ["north", "other gate"], "goto": "west_gate" }
+            { "words": ["south", "old forest", "forest"], "goto": "old_forest" },
+            { "words": ["west gate", "other gate"], "goto": "west_gate" }
         ]
     },
     "bridge": {
