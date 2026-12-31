@@ -1,0 +1,60 @@
+{
+    "name": "Ash the Wanderer",
+    "class": "Human Ranger",
+    "level": 1,
+    "xp": 0,
+    "hp": 20,
+    "maxHp": 20,
+    "mp": 10,
+    "maxMp": 10,
+    "strength": 8,
+    "dexterity": 12,
+    "intelligence": 6,
+    "speed": 5,
+    "gold": 0,
+    "items": {
+        "bread": {
+            "count": 2,
+            "name": "Bread",
+            "glyph": "%",
+            "description": "A little dry, but it fills you up.",
+            "synonyms": ["loaf"],
+            "verbs": {
+                "examine": { "text": "A little dry, but still good." },
+                "eat": { "removeItem": "bread", "text": "You eat a piece of bread. A little dry, but it fills you up." }
+            }
+        },
+        "water_bottle": {
+            "count": 2,
+            "name": "Water Bottle",
+            "glyph": "!",
+            "description": "Clear water from home.",
+            "synonyms": ["bottle"],
+            "verbs": {
+                "examine": { "text": "Clear water. It sloshes softly." },
+                "drink": { "removeItem": "water_bottle", "text": "You drink the bottle empty. Cool and refreshing." }
+            }
+        },
+        "linen_shirt": {
+            "name": "Linen Shirt",
+            "glyph": "]",
+            "description": "Plain and light.",
+            "slot": "Chest",
+            "armor": 1
+        },
+        "linen_trousers": {
+            "name": "Linen Trousers",
+            "glyph": "]",
+            "description": "Plain and light.",
+            "slot": "Legs",
+            "armor": 1
+        },
+        "leather_sandals": {
+            "name": "Leather Sandals",
+            "glyph": "]",
+            "description": "Worn, but comfortable.",
+            "slot": "Feet",
+            "armor": 1
+        }
+    }
+}

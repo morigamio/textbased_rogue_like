@@ -1,0 +1,19 @@
+{
+    "fillers": ["a", "an", "the", "i", "my", "your", "some", "at", "to", "in", "into", "on", "of", "over", "onto", "with", "toward", "under", "along", "around", "for", "and", "then"],
+    "verbs": {
+        "climb": ["scale", "clamber"],
+        "dive": [],
+        "drink": ["sip"],
+        "dry": [],
+        "eat": ["consume", "devour"],
+        "examine": ["look", "see", "inspect", "search", "watch", "read", "check"],
+        "go": ["walk", "run", "follow", "return", "step", "approach", "move", "head", "travel", "cross"],
+        "jump": ["leap", "hop"],
+        "listen": ["hear"],
+        "sink": [],
+        "swim": ["bathe"],
+        "take": ["grab", "pick", "collect", "lift", "reach"],
+        "throw": ["toss", "hurl"],
+        "touch": ["feel"]
+    }
+}

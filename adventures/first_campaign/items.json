@@ -1,0 +1,12 @@
+{
+    "old_butter_knife": {
+        "name": "Old Butter Knife",
+        "glyph": "/",
+        "description": "Old, rusty and dull. Good for buttering bread at most.",
+        "slot": "Weapon",
+        "damage": 1,
+        "keep": true,
+        "synonyms": ["knife", "butter knife", "blade"],
+        "verbs": { "examine": { "showItem": "old_butter_knife" } }
+    }
+}

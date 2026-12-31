@@ -1,0 +1,127 @@
+{
+    "signpost": {
+        "title": "The Signpost",
+        "arrival": "You reach the signpost.",
+        "at": [215, 66],
+        "symbol": "|",
+        "text": "Grassland as far as you can see, dotted with small groves. In front of you, a post leans crookedly in the ground.",
+        "things": [
+            "crooked_post",
+            { "thing": "wooden_sign", "if": "read_signpost" },
+            { "thing": "scratches", "if": "saw_sign" },
+            { "thing": "knife_under_sign", "if": "lifted_sign", "unless": "took_knife" },
+            { "thing": "way_darklake", "if": "read_signpost" },
+            { "thing": "way_old_forest", "if": "read_signpost" }
+        ],
+        "verbs": { "examine": { "text": "Grass, a few groves in the distance, and the crooked post in front of you." } }
+    },
+    "old_forest": {
+        "title": "The Old Forest",
+        "arrival": "You reach the edge of the old forest.",
+        "at": [155, 26],
+        "text": "Dark trunks stand close together. A narrow path leads inside.",
+        "things": ["way_signpost"]
+    },
+    "bridge": {
+        "title": "The Old Bridge",
+        "arrival": "You reach the old bridge.",
+        "at": [126, 62],
+        "text": "A bridge crosses the river. Old and solid. On the far side the path splits: a bright woodland trail to the left, a path along the river to the lake on the right.",
+        "things": [
+            "old_bridge",
+            "river_water",
+            { "thing": "coins_under_bridge", "if": "saw_glimmer", "unless": "took_coins" },
+            { "thing": "coin_trail", "if": "took_coins", "unless": "followed_coins" },
+            "way_lake",
+            "way_woodland",
+            "way_signpost"
+        ],
+        "verbs": {
+            "examine": {
+                "text": "The river runs clear beneath the old planks. To the left it is bright, to the right the path follows the water."
+            }
+        }
+    },
+    "heath": {
+        "title": "The Bright Trail",
+        "arrival": "You reach the bright woodland trail.",
+        "at": [107, 63],
+        "text": "Bushes and tall grass, a tree here and there. Light falls on the path.",
+        "things": ["path"]
+    },
+    "lake": {
+        "title": "The Darklake",
+        "arrival": "You reach the Darklake.",
+        "at": [63, 43],
+        "text": "Mountains rise majestically on the horizon. Three rivers join and flow into the lake in the north-west. Reeds and stones line the shore, and here and there a dead tree juts out of the black water. It is deathly quiet. The surface does not stir.",
+        "things": [
+            "dark_water",
+            "stones",
+            "lake_stick",
+            "reeds",
+            "dead_tree_lake",
+            "mountains",
+            "rivers",
+            "shore",
+            "path",
+            { "thing": "shadow", "if": "saw_shadow" }
+        ],
+        "verbs": {
+            "examine": {
+                "text": "The sun shines on the grass around you. Flat stones and a few sticks lie between the reeds, and the water glimmers darkly at your feet."
+            },
+            "listen": {
+                "text": "You hear nothing. No birds, no wind, not even the water. As if the lake were cut off from the rest of the world."
+            },
+            "jump": { "text": "You jump. Nothing changes." }
+        }
+    },
+    "treetop": {
+        "title": "On the Dead Tree",
+        "tags": "treetop",
+        "text": "You sit high up in the bare branches of the dead tree. The lake lies below you.",
+        "things": ["ground", "treetop_branches", "far_shore", "mountains"],
+        "verbs": {
+            "examine": {
+                "text": "From up here you can see across the whole lake, all the way to the other side. Something stands there on the far shore.",
+                "journal": "Something stands on the far shore of the Darklake."
+            }
+        }
+    },
+    "dive_1": {
+        "title": "In the Darklake",
+        "arrival": "The water closes over your head. Ice cold.",
+        "tags": "underwater",
+        "text": "Pitch-black darkness surrounds you. You cannot see anything ahead. When you look up, you realise that you have been pulled deep into the lake.",
+        "things": ["depth_1", "surface_1"],
+        "verbs": {
+            "examine": { "text": "Above you a faint shimmer of light. Below you nothing but black." },
+            "go": { "text": "There is no ground beneath your feet." },
+            "swim": { "goto": "lake", "text": "You break the surface and swim ashore. Your clothes are dripping." }
+        }
+    },
+    "dive_2": {
+        "title": "In the Darklake",
+        "arrival": "You sink deeper.",
+        "tags": "underwater",
+        "text": "You are slowly running out of breath. Something brushes your leg. A long shadow vanishes into the darkness. Then a deep, dull rumble comes through the water.",
+        "things": ["depth_2", "surface_2"],
+        "verbs": {
+            "examine": { "text": "The light above you is getting smaller." },
+            "go": { "text": "There is no ground beneath your feet." },
+            "swim": { "goto": "lake", "text": "You swim as fast as you can. Only on land do you dare to turn around." }
+        }
+    },
+    "dive_3": {
+        "title": "In the Darklake",
+        "arrival": "You sink deeper still.",
+        "tags": "underwater",
+        "text": "Everything goes black before your eyes.",
+        "things": ["depth_3", "surface_3"],
+        "verbs": {
+            "examine": { "text": "You can hardly tell up from down." },
+            "go": { "text": "There is no ground beneath your feet." },
+            "swim": { "goto": "lake", "text": "With your last strength you reach the surface and drag yourself ashore." }
+        }
+    }
+}

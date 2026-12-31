@@ -1,0 +1,26 @@
+{
+    "version": 1,
+    "scene": "level2",
+    "weather": "sunny",
+    "start": "signpost",
+    "fallback": "Nothing happens.",
+    "verbs": {
+        "examine": "You notice nothing special.",
+        "listen": "You hear nothing special.",
+        "touch": "It feels just as you expected.",
+        "take": "You have no use for that.",
+        "throw": "You cannot throw that.",
+        "climb": "You find no hold.",
+        "jump": "You jump. Nothing changes.",
+        "swim": "There is nowhere to swim.",
+        "go": "You wander off for a while, find nothing new and return.",
+        "dry": "There is nothing to dry.",
+        "eat": "You cannot eat that.",
+        "drink": "You would rather not drink that.",
+        "sink": "You are not in the water.",
+        "dive": "There is nowhere to swim."
+    },
+    "things": [
+        "clothes"
+    ]
+}
