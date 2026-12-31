@@ -111,7 +111,7 @@ void drawBelt(Screen& screen, const Theme& colors, const Story& story) {
         screen.text(box.x + 2, y, "F" + std::to_string(i + 1), colors.accent);
         screen.text(box.x + 5, y, filled ? bag[i].item.glyph + " " + bag[i].label() : "-", filled ? colors.text : colors.dim);
     }
-    screen.text(box.x + 2, box.y + 6, "[Tab] Inventory", colors.dim);
+    screen.text(box.x + 2, box.y + 6, "[Tab] Character Menu", colors.dim);
 }
 
 std::string_view weatherName(Weather weather) {
