@@ -108,8 +108,7 @@ void drawBelt(Screen& screen, const Theme& colors, const Story& story) {
     for (int i = 0; i < beltSlots; ++i) {
         const bool filled = i < static_cast<int>(bag.size());
         int y = box.y + 1 + i;
-        screen.text(box.x + 2, y, "F" + std::to_string(i + 1), colors.accent);
-        screen.text(box.x + 5, y, filled ? bag[i].item.glyph + " " + bag[i].label() : "-", filled ? colors.text : colors.dim);
+        screen.text(box.x + 2, y, filled ? bag[i].item.glyph + " " + bag[i].label() : "-", filled ? colors.text : colors.dim);
     }
     screen.text(box.x + 2, box.y + 6, "[Tab] Character Menu", colors.dim);
 }
