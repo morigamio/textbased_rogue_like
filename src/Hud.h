@@ -30,8 +30,8 @@ class Hud {
 public:
     static constexpr int width = 120;
     static constexpr int height = 30;
-    static constexpr int mapWidth = 56;
-    static constexpr int mapHeight = 21;
+    static constexpr int mapWidth = 28;
+    static constexpr int mapHeight = 11;
     static constexpr int descriptionRows = 5;
     static constexpr int menuKey = 9;
 

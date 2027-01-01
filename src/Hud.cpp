@@ -21,10 +21,10 @@ struct Rect {
 constexpr Rect heroBox{0, 0, 26, 12};
 constexpr Rect statusBox{0, 12, 26, 9};
 constexpr Rect beltBox{0, 21, 26, 9};
-constexpr Rect regionBox{26, 0, 58, 7};
-constexpr Rect mapBox{26, 7, 58, 23};
-constexpr Rect journalBox{84, 0, 36, 12};
-constexpr Rect chatBox{84, 12, 36, 18};
+constexpr Rect regionBox{26, 0, 64, 7};
+constexpr Rect mapBox{90, 0, 30, 13};
+constexpr Rect journalBox{90, 13, 30, 17};
+constexpr Rect chatBox{26, 7, 64, 23};
 constexpr Rect menuBox{34, 4, 42, 20};
 constexpr int noticeWidth = 46;
 constexpr int chatRows = chatBox.h - 4;
