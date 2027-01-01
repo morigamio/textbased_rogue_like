@@ -43,33 +43,38 @@ struct Action {
 
 using Reactions = std::map<std::string, std::vector<Action>>;
 
-struct Thing {
-    std::vector<std::string> synonyms;
+struct Reference {
+    std::string word;
+    Condition condition;
+};
+
+struct Interactable {
+    std::vector<Reference> references;
     Reactions verbs;
 };
 
 struct Presence {
-    std::string thing;
+    std::string id;
     Condition condition;
 };
 
 struct Vocabulary {
     Language language;
     std::map<std::string, std::string> answers;
-    std::map<std::string, Thing> things;
+    std::map<std::string, Interactable> interactables;
     std::string fallback;
     std::vector<Presence> everywhere;
 };
 
 struct Item {
-    std::string name;
+    std::string label;
     std::string glyph;
     std::string description;
     std::string slot;
     int armor;
     int damage;
     bool keep;
-    Thing thing;
+    Interactable interactable;
 };
 
 struct Character {
@@ -92,7 +97,7 @@ struct Character {
 
 struct Attempt {
     std::string verb;
-    std::string thing;
+    std::string interactable;
     bool matched;
     Action action;
 };
@@ -100,19 +105,19 @@ struct Attempt {
 struct Variant {
     Condition condition;
     std::string text;
+    std::string flag;
+};
+
+struct Symbol {
+    Condition condition;
+    std::string glyph;
+    std::optional<Color> color;
 };
 
 struct Exit {
-    std::vector<std::string> words;
+    Interactable way;
     Action action;
     std::string description;
-};
-
-enum class Way { Onward, Back, Blocked };
-
-struct Bearing {
-    Way way;
-    std::string text;
 };
 
 struct Place {
@@ -120,12 +125,13 @@ struct Place {
     std::vector<Variant> description;
     std::optional<Position> position;
     std::vector<std::string> tags;
-    std::string symbol;
-    std::vector<Presence> things;
+    std::vector<Symbol> symbols;
+    std::vector<Presence> interactables;
     Reactions verbs;
     std::string journal;
     std::vector<Variant> arrival;
     std::vector<Exit> exits;
+    std::vector<Presence> items;
 };
 
 class Story {
@@ -135,7 +141,8 @@ public:
     const std::string& scene() const { return sceneName; }
     const std::map<std::string, Place>& places() const { return allPlaces; }
     const Place& here() const { return journey ? journey->wayside : allPlaces.at(current); }
-    std::string description() const { return fitting(here().description); }
+    std::string description() const { return fitting(here().description)->text; }
+    const Symbol* symbolOf(const Place& place) const;
     const std::string& actionText() const { return lastText; }
     Outcome outcome() const { return currentOutcome; }
     const std::vector<std::string>& journal() const { return insights; }
@@ -150,8 +157,7 @@ public:
     Attempt attempt(const std::string& input) const;
     std::optional<Action> takingOf(const std::string& item) const;
     void perform(const Action& action);
-    const Place& originOf(const Action& travel) const;
-    void halt(const Action& travel, const std::map<std::string, Bearing>& bearings);
+    void halt(const Action& travel);
 
 private:
     struct Journey {
@@ -164,11 +170,12 @@ private:
     std::vector<std::string> namesOf(const std::string& from, const std::string& to) const;
     std::string pathDescription(const std::string& from, const std::string& to) const;
     bool holds(const Condition& condition) const;
-    std::string fitting(const std::vector<Variant>& variants) const;
+    std::vector<std::string> wordsOf(const std::vector<Reference>& references) const;
+    const Variant* fitting(const std::vector<Variant>& variants) const;
     bool offers(const Action& action) const;
-    std::map<std::string, Thing> waysOut() const;
-    Action followPath() const;
-    std::map<std::string, Thing> presentThings() const;
+    std::map<std::string, Interactable> waysOut() const;
+    Exit followPath() const;
+    std::map<std::string, Interactable> presentInteractables() const;
     const Action* reaction(const Reactions& reactions, const std::string& verb, const std::vector<std::string>& named) const;
 
     std::string sceneName;

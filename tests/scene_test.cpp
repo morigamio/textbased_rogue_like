@@ -2,7 +2,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <map>
 #include <random>
 #include <set>
 #include <stdexcept>
@@ -10,7 +9,6 @@
 #include <utility>
 #include <vector>
 
-#include "../src/Bearings.h"
 #include "../src/Hud.h"
 #include "../src/Level.h"
 #include "../src/Routes.h"
@@ -58,13 +56,10 @@ int main() {
     check(Routes(Level(3, {meadow, hero, trail, stop}, {1, 0, 3}), {0, 0}).path({2, 0}).empty(), "there is no walk without a path");
     const Level row(5, {meadow, hero, trail, stop}, {1, 2, 3, 2, 3});
     check(Routes(row, {0, 0}).path({2, 0}).size() == 2 && Routes(row, {0, 0}).path({4, 0}).empty(), "a path ends at the next waypoint");
-
-    Kind bush{"*", Color(7)};
-    bush.offPath = "bushes";
-    const Level bend(4, {meadow, hero, trail, stop, bush}, {1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 2, 2, 3, 4, 0, 0, 0});
-    std::map<std::string, Bearing> around = bearings(bend, {0, 3}, {3, 3}, {0, 0});
-    check(around["east"].way == Way::Onward && around["north"].way == Way::Back, "directions follow the painted path");
-    check(around["south"].way == Way::Blocked && around["south"].text == "bushes" && around["west"].text.empty(), "beside the path lies what is painted there");
+    const Kind grass{",", Color(7), "", "", true, true, Role::Path};
+    Level lawn(4, {meadow, hero, grass}, {1, 2, 2, 0});
+    lawn.reveal({1, 0});
+    check(lawn.shown({1, 0}).glyphs == "," && lawn.shown({2, 0}).glyphs == ".", "a hidden path shows only where the hero walked");
 
     const Kind ground{".", Color(7), "", "", true, false, Role::Ground};
     const Kind wall{"#", Color(7)};

@@ -36,7 +36,7 @@ struct Stack {
     const Item& item;
     int count;
 
-    std::string label() const { return count == 1 ? item.name : item.name + " x" + std::to_string(count); }
+    std::string label() const { return count == 1 ? item.label : item.label + " x" + std::to_string(count); }
 };
 
 std::vector<Stack> bagOf(const Story& story) {
@@ -156,13 +156,12 @@ void drawMap(Screen& screen, const Theme& colors, const Frame& frame) {
             if (!frame.level.contains({x, y})) {
                 continue;
             }
-            const Kind& kind = frame.level.at({x, y});
-            drawKind({x, y}, kind.hidden ? frame.level.ground() : kind);
+            drawKind({x, y}, frame.level.shown({x, y}));
         }
     }
     for (const auto& [id, place] : frame.story.places()) {
-        if (!place.symbol.empty()) {
-            draw(*place.position, place.symbol, colors.accent);
+        if (const Symbol* symbol = frame.story.symbolOf(place)) {
+            draw(*place.position, symbol->glyph, symbol->color.value_or(colors.accent));
         }
     }
     for (const Entity& entity : frame.entities) {
@@ -259,7 +258,7 @@ void drawItem(Screen& screen, const Theme& colors, const Item& item, bool takeab
     }
     const std::vector<std::string> description = wrap(item.description, noticeWidth - 6);
     lines.insert(lines.end(), description.begin(), description.end());
-    drawNotice(screen, colors, item.glyph + " " + item.name, lines, takeable ? "[e] take  [esc] leave it" : "[esc] close");
+    drawNotice(screen, colors, item.glyph + " " + item.label, lines, takeable ? "[e] take  [esc] leave it" : "[esc] close");
 }
 
 }
@@ -430,7 +429,7 @@ void Hud::drawCharacter(Screen& screen, const Theme& colors, const Story& story)
         screen.fill(box.x + 1, y, box.w - 2, 1, rowBackground);
         screen.text(x, y, selected ? "▶" : " ", colors.title, rowBackground);
         screen.text(x + 2, y, slot, colors.dim, rowBackground);
-        screen.text(x + 11, y, item ? item->glyph + " " + item->name : "-", item ? colors.text : colors.dim, rowBackground);
+        screen.text(x + 11, y, item ? item->glyph + " " + item->label : "-", item ? colors.text : colors.dim, rowBackground);
         screen.text(x + 31, y, item ? statOf(*item) : "", colors.accent, rowBackground);
     }
     const int weapon = wornTotal(story, &Item::damage);

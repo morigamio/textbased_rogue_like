@@ -15,7 +15,6 @@
 #include <utility>
 #include <vector>
 
-#include "Bearings.h"
 #include "Check.h"
 #include "Hud.h"
 #include "Level.h"
@@ -154,7 +153,7 @@ private:
         }
         const Attempt attempt = story.attempt(said);
         const std::string answer = attempt.matched ? "action" : attempt.verb.empty() ? "fallback" : "verb";
-        playtest << story.here().title << '\t' << said << '\t' << answer << '\t' << attempt.verb << '\t' << attempt.thing << std::endl;
+        playtest << story.here().title << '\t' << said << '\t' << answer << '\t' << attempt.verb << '\t' << attempt.interactable << std::endl;
         if (const int turns = story.turns(attempt.action); turns > 1) {
             pending = attempt.action;
             say("Takes " + std::to_string(turns) + " turns. Do it? y/n", false);
@@ -167,8 +166,7 @@ private:
         if (!action.destination.empty()) {
             const Place& goal = story.places().at(action.destination);
             if (!walkTo(goal)) {
-                const Place& origin = story.originOf(action);
-                story.halt(action, bearings(level, player.position, *goal.position, origin.position.value_or(player.position)));
+                story.halt(action);
                 say(story.actionText(), false);
                 return;
             }
@@ -189,6 +187,7 @@ private:
         for (Position stop : {story.here().position.value_or(player.position), goal}) {
             for (Position step : Routes(level, player.position).path(stop)) {
                 player.position = step;
+                level.reveal(step);
                 passTurn();
                 render();
                 pace = pauseAfterStep(pace);

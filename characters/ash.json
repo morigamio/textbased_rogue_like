@@ -15,42 +15,42 @@
     "items": {
         "bread": {
             "count": 2,
-            "name": "Bread",
+            "label": "Bread",
             "glyph": "%",
             "description": "A little dry, but it fills you up.",
-            "synonyms": ["loaf"],
+            "references": ["loaf"],
+            "lookAt": "A little dry, but still good.",
             "verbs": {
-                "examine": { "text": "A little dry, but still good." },
                 "eat": { "removeItem": "bread", "text": "You eat a piece of bread. A little dry, but it fills you up." }
             }
         },
         "water_bottle": {
             "count": 2,
-            "name": "Water Bottle",
+            "label": "Water Bottle",
             "glyph": "!",
             "description": "Clear water from home.",
-            "synonyms": ["bottle"],
+            "references": ["bottle"],
+            "lookAt": "Clear water. It sloshes softly.",
             "verbs": {
-                "examine": { "text": "Clear water. It sloshes softly." },
                 "drink": { "removeItem": "water_bottle", "text": "You drink the bottle empty. Cool and refreshing." }
             }
         },
         "linen_shirt": {
-            "name": "Linen Shirt",
+            "label": "Linen Shirt",
             "glyph": "]",
             "description": "Plain and light.",
             "slot": "Chest",
             "armor": 1
         },
         "linen_trousers": {
-            "name": "Linen Trousers",
+            "label": "Linen Trousers",
             "glyph": "]",
             "description": "Plain and light.",
             "slot": "Legs",
             "armor": 1
         },
         "leather_sandals": {
-            "name": "Leather Sandals",
+            "label": "Leather Sandals",
             "glyph": "]",
             "description": "Worn, but comfortable.",
             "slot": "Feet",

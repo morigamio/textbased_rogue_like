@@ -88,13 +88,60 @@ Reactions reactionsOf(const nlohmann::json& entry) {
     return result;
 }
 
-Thing thingOf(const nlohmann::json& entry) {
-    allowOnly(entry, {"synonyms", "verbs"});
-    return {names(entry, "synonyms"), reactionsOf(entry)};
+nlohmann::json referenceList(const nlohmann::json& entry) {
+    const nlohmann::json list = entry.value("references", nlohmann::json::array());
+    if (!list.is_array()) {
+        throw std::runtime_error("\"references\" must be a list [ ... ]");
+    }
+    return list;
+}
+
+std::vector<Reference> referencesOf(const nlohmann::json& entry) {
+    std::vector<Reference> references;
+    for (const nlohmann::json& reference : referenceList(entry)) {
+        if (reference.is_string()) {
+            references.push_back({reference.get<std::string>(), {}});
+            continue;
+        }
+        allowOnly(reference, {"references", "if", "unless"});
+        for (const nlohmann::json& word : referenceList(reference)) {
+            references.push_back({word.get<std::string>(), conditionOf(reference)});
+        }
+    }
+    return references;
+}
+
+std::vector<Action> looksOf(const nlohmann::json& look) {
+    std::vector<Action> looks;
+    for (const nlohmann::json& entry : look.is_array() ? look : nlohmann::json::array({look})) {
+        looks.push_back(actionOf(entry.is_string() ? nlohmann::json::object({{"text", entry}}) : entry));
+    }
+    return looks;
+}
+
+Reactions reactionsWithLook(const nlohmann::json& entry, const std::string& field) {
+    Reactions reactions = reactionsOf(entry);
+    if (reactions.contains("look") || reactions.contains("examine")) {
+        throw std::runtime_error("\"look\" and \"examine\" do not belong in \"verbs\", use the field \"" + field + "\"");
+    }
+    if (entry.contains(field)) {
+        reactions["look"] = looksOf(entry.at(field));
+        reactions["examine"] = reactions["look"];
+    }
+    return reactions;
+}
+
+Interactable interactableOf(const nlohmann::json& entry) {
+    allowOnly(entry, {"references", "lookAt", "examine", "verbs"});
+    Interactable interactable{referencesOf(entry), reactionsWithLook(entry, "lookAt")};
+    if (entry.contains("examine")) {
+        interactable.verbs["examine"] = looksOf(entry.at("examine"));
+    }
+    return interactable;
 }
 
 Item itemOf(nlohmann::json entry) {
-    Item item{entry.at("name").get<std::string>(), entry.at("glyph").get<std::string>(), entry.at("description").get<std::string>(),
+    Item item{entry.at("label").get<std::string>(), entry.at("glyph").get<std::string>(), entry.at("description").get<std::string>(),
               entry.value("slot", ""), entry.value("armor", 0), entry.value("damage", 0), entry.value("keep", false), {}};
     if (glyphs(item.glyph).size() != 1) {
         throw std::runtime_error("\"glyph\" must be a single character");
@@ -102,10 +149,10 @@ Item itemOf(nlohmann::json entry) {
     if (!item.slot.empty() && std::find(std::begin(equipmentSlots), std::end(equipmentSlots), item.slot) == std::end(equipmentSlots)) {
         throw std::runtime_error("unknown slot \"" + item.slot + "\"");
     }
-    for (const char* field : {"name", "glyph", "description", "slot", "armor", "damage", "keep"}) {
+    for (const char* field : {"label", "glyph", "description", "slot", "armor", "damage", "keep"}) {
         entry.erase(field);
     }
-    item.thing = thingOf(entry);
+    item.interactable = interactableOf(entry);
     return item;
 }
 
@@ -113,19 +160,26 @@ Presence presenceOf(const nlohmann::json& entry) {
     if (entry.is_string()) {
         return {entry.get<std::string>(), {}};
     }
-    allowOnly(entry, {"thing", "if", "unless"});
-    return {entry.at("thing").get<std::string>(), conditionOf(entry)};
+    allowOnly(entry, {"id", "if", "unless"});
+    return {entry.at("id").get<std::string>(), conditionOf(entry)};
 }
 
 Exit exitOf(nlohmann::json entry) {
-    const std::vector<std::string> words = names(entry, "words");
-    const std::string description = entry.value("description", "");
-    if (words.empty() || entry.value("goto", "").empty()) {
-        throw std::runtime_error("an exit needs \"words\" and \"goto\"");
+    nlohmann::json seen = nlohmann::json::object();
+    for (const char* field : {"references", "lookAt", "examine"}) {
+        if (entry.contains(field)) {
+            seen[field] = entry.at(field);
+            entry.erase(field);
+        }
     }
-    entry.erase("words");
+    const Interactable way = interactableOf(seen);
+    const std::string description = entry.value("description", "");
+    const bool named = !way.references.empty() && way.references.front().condition.all.empty() && way.references.front().condition.none.empty();
+    if (!named || (entry.value("goto", "").empty() && entry.value("text", "").empty())) {
+        throw std::runtime_error("an exit needs \"references\", the first of them without a condition, and \"goto\", or \"text\" if it is blocked");
+    }
     entry.erase("description");
-    return {words, actionOf(entry), description};
+    return {way, actionOf(entry), description};
 }
 
 std::vector<Variant> variantsOf(const nlohmann::json& place, const char* field) {
@@ -136,10 +190,14 @@ std::vector<Variant> variantsOf(const nlohmann::json& place, const char* field) 
     const nlohmann::json& value = place.at(field);
     for (const nlohmann::json& entry : value.is_array() ? value : nlohmann::json::array({value})) {
         if (entry.is_string()) {
-            result.push_back({{}, entry.get<std::string>()});
+            result.push_back({{}, entry.get<std::string>(), ""});
         } else {
-            allowOnly(entry, {"if", "unless", "text"});
-            result.push_back({conditionOf(entry), entry.at("text").get<std::string>()});
+            if (std::string_view(field) == "arrival") {
+                allowOnly(entry, {"if", "unless", "text", "setFlag"});
+            } else {
+                allowOnly(entry, {"if", "unless", "text"});
+            }
+            result.push_back({conditionOf(entry), entry.at("text").get<std::string>(), entry.value("setFlag", "")});
         }
     }
     if (result.empty() || !result.back().condition.all.empty() || !result.back().condition.none.empty()) {
@@ -148,23 +206,49 @@ std::vector<Variant> variantsOf(const nlohmann::json& place, const char* field) 
     return result;
 }
 
+std::vector<Symbol> symbolsOf(const nlohmann::json& place) {
+    std::vector<Symbol> symbols;
+    if (place.contains("symbol") != place.contains("at")) {
+        throw std::runtime_error("\"at\" and \"symbol\" belong together, a place on the map says itself what it looks like");
+    }
+    if (!place.contains("symbol")) {
+        return symbols;
+    }
+    const nlohmann::json& value = place.at("symbol");
+    for (const nlohmann::json& entry : value.is_array() ? value : nlohmann::json::array({value})) {
+        allowOnly(entry, {"glyph", "color", "if", "unless"});
+        Symbol symbol{conditionOf(entry), entry.at("glyph").get<std::string>(), {}};
+        if (glyphs(symbol.glyph).size() != 1) {
+            throw std::runtime_error("the \"glyph\" of a symbol must be a single character");
+        }
+        if (entry.contains("color")) {
+            symbol.color = Color::parse(entry.at("color").get<std::string>());
+        }
+        symbols.push_back(symbol);
+    }
+    if (symbols.empty() || !symbols.back().condition.all.empty() || !symbols.back().condition.none.empty()) {
+        throw std::runtime_error("the last \"symbol\" must hold without a condition");
+    }
+    return symbols;
+}
+
 Place placeOf(const nlohmann::json& entry) {
-    allowOnly(entry, {"title", "at", "description", "tags", "symbol", "things", "verbs", "journal", "arrival", "exits"});
-    Place place{entry.at("title").get<std::string>(), variantsOf(entry, "description"), {}, names(entry, "tags"), entry.value("symbol", ""), {}, reactionsOf(entry), entry.value("journal", ""), variantsOf(entry, "arrival"), {}};
+    allowOnly(entry, {"title", "at", "description", "tags", "symbol", "interactables", "items", "lookAround", "verbs", "journal", "arrival", "exits"});
+    Place place{entry.at("title").get<std::string>(), variantsOf(entry, "description"), {}, names(entry, "tags"), symbolsOf(entry), {}, reactionsWithLook(entry, "lookAround"), entry.value("journal", ""), variantsOf(entry, "arrival"), {}};
     if (place.description.empty()) {
         throw std::runtime_error("\"description\" is missing");
     }
-    for (const nlohmann::json& thing : entry.value("things", nlohmann::json::array())) {
-        place.things.push_back(presenceOf(thing));
+    for (const nlohmann::json& interactable : entry.value("interactables", nlohmann::json::array())) {
+        place.interactables.push_back(presenceOf(interactable));
+    }
+    for (const nlohmann::json& item : entry.value("items", nlohmann::json::array())) {
+        place.items.push_back(presenceOf(item));
     }
     for (const nlohmann::json& exit : entry.value("exits", nlohmann::json::array())) {
         place.exits.push_back(exitOf(exit));
     }
     if (entry.contains("at")) {
         place.position = Position{entry.at("at").at(0).get<int>(), entry.at("at").at(1).get<int>()};
-    }
-    if (!place.symbol.empty() && (glyphs(place.symbol).size() != 1 || !place.position)) {
-        throw std::runtime_error("\"symbol\" must be a single character and needs \"at\"");
     }
     return place;
 }
@@ -271,13 +355,13 @@ Character loadCharacter(const std::filesystem::path& file) {
 Story loadStory(const std::filesystem::path& adventure, const Character& hero) {
     const std::filesystem::path file = adventure / "story.json";
     const std::filesystem::path placesFile = adventure / "places.json";
-    const std::filesystem::path thingsFile = adventure / "things.json";
+    const std::filesystem::path interactablesFile = adventure / "interactables.json";
     const nlohmann::json root = readJson(file);
     const nlohmann::json placeEntries = readJson(placesFile);
-    const nlohmann::json thingEntries = std::filesystem::exists(thingsFile) ? readJson(thingsFile) : nlohmann::json::object();
+    const nlohmann::json interactableEntries = std::filesystem::exists(interactablesFile) ? readJson(interactablesFile) : nlohmann::json::object();
     std::string where = file.string();
     try {
-        allowOnly(root, {"version", "scene", "weather", "start", "things", "verbs", "fallback"});
+        allowOnly(root, {"version", "scene", "weather", "start", "interactables", "verbs", "fallback"});
         if (root.at("version").get<int>() != supportedVersion) {
             throw std::runtime_error("this engine reads version " + std::to_string(supportedVersion));
         }
@@ -287,13 +371,13 @@ Story loadStory(const std::filesystem::path& adventure, const Character& hero) {
             places.emplace(id, placeOf(entry));
         }
         Vocabulary vocabulary{{}, {}, {}, root.value("fallback", "Nothing happens."), {}};
-        for (const auto& [id, entry] : thingEntries.items()) {
-            where = thingsFile.string() + ", thing \"" + id + "\"";
-            vocabulary.things.emplace(id, thingOf(entry));
+        for (const auto& [id, entry] : interactableEntries.items()) {
+            where = interactablesFile.string() + ", interactable \"" + id + "\"";
+            vocabulary.interactables.emplace(id, interactableOf(entry));
         }
         where = adventure.string();
-        for (const nlohmann::json& thing : root.value("things", nlohmann::json::array())) {
-            vocabulary.everywhere.push_back(presenceOf(thing));
+        for (const nlohmann::json& interactable : root.value("interactables", nlohmann::json::array())) {
+            vocabulary.everywhere.push_back(presenceOf(interactable));
         }
         vocabulary.language = loadLanguage(adventure);
         vocabulary.answers = root.value("verbs", std::map<std::string, std::string>{});

@@ -12,6 +12,16 @@ std::string cell(Position position) {
     return '[' + std::to_string(position.x) + ", " + std::to_string(position.y) + ']';
 }
 
+std::vector<std::string> alwaysKnown(const std::vector<Reference>& references) {
+    std::vector<std::string> words;
+    for (const Reference& reference : references) {
+        if (reference.condition.all.empty() && reference.condition.none.empty()) {
+            words.push_back(reference.word);
+        }
+    }
+    return words;
+}
+
 class Dictionary {
 public:
     Dictionary(const Language& language, std::string where) : language(language), where(std::move(where)) {}
@@ -45,24 +55,24 @@ std::vector<std::string> ambiguousWords(const Story& story) {
     }
     std::vector<std::string> problems = verbs.conflicts();
     for (const auto& [id, place] : story.places()) {
-        Dictionary things(language, "at the place \"" + id + "\" ");
-        std::vector<Presence> presences = place.things;
+        Dictionary interactables(language, "at the place \"" + id + "\" ");
+        std::vector<Presence> presences = place.interactables;
         presences.insert(presences.end(), story.vocabulary().everywhere.begin(), story.vocabulary().everywhere.end());
         for (const Presence& presence : presences) {
             if (presence.condition.all.empty() && presence.condition.none.empty()) {
-                things.add(presence.thing, story.vocabulary().things.at(presence.thing).synonyms);
+                interactables.add(presence.id, alwaysKnown(story.vocabulary().interactables.at(presence.id).references));
             }
         }
         for (std::size_t i = 0; i < place.exits.size(); ++i) {
             const Exit& exit = place.exits[i];
             if (exit.action.condition.all.empty() && exit.action.condition.none.empty()) {
-                things.add("exit " + std::to_string(i), exit.words);
+                interactables.add("exit " + std::to_string(i), alwaysKnown(exit.way.references));
             }
         }
         for (const auto& [item, description] : story.items()) {
-            things.add(item, description.thing.synonyms);
+            interactables.add(item, alwaysKnown(description.interactable.references));
         }
-        problems.insert(problems.end(), things.conflicts().begin(), things.conflicts().end());
+        problems.insert(problems.end(), interactables.conflicts().begin(), interactables.conflicts().end());
     }
     return problems;
 }
@@ -100,28 +110,41 @@ std::vector<std::string> unusedFlags(const Story& story) {
             }
         }
     };
+    auto visitInteractable = [&](const Interactable& interactable) {
+        for (const Reference& reference : interactable.references) {
+            ask(reference.condition);
+        }
+        visit(interactable.verbs);
+    };
     for (const auto& [id, place] : story.places()) {
         for (const std::vector<Variant>& variants : {place.description, place.arrival}) {
             for (const Variant& variant : variants) {
                 ask(variant.condition);
+                set.insert(variant.flag);
             }
+        }
+        for (const Symbol& symbol : place.symbols) {
+            ask(symbol.condition);
         }
         visit(place.verbs);
         for (const Exit& exit : place.exits) {
             visitAction(exit.action);
+            visitInteractable(exit.way);
         }
-        for (const Presence& presence : place.things) {
-            ask(presence.condition);
+        for (const std::vector<Presence>& presences : {place.interactables, place.items}) {
+            for (const Presence& presence : presences) {
+                ask(presence.condition);
+            }
         }
     }
     for (const Presence& presence : story.vocabulary().everywhere) {
         ask(presence.condition);
     }
-    for (const auto& [id, thing] : story.vocabulary().things) {
-        visit(thing.verbs);
+    for (const auto& [id, interactable] : story.vocabulary().interactables) {
+        visitInteractable(interactable);
     }
     for (const auto& [id, item] : story.items()) {
-        visit(item.thing.verbs);
+        visitInteractable(item.interactable);
     }
     std::vector<std::string> problems;
     for (const std::string& flag : set) {

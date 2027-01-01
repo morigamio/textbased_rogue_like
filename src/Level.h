@@ -26,7 +26,6 @@ struct Kind {
     bool walkable = false;
     bool hidden = false;
     Role role = Role::Tile;
-    std::string offPath;
 
     char glyph(int x) const { return glyphs[x % glyphs.size()]; }
 };
@@ -40,7 +39,7 @@ struct Entity {
 class Level {
 public:
     Level(int width, std::vector<Kind> legend, std::vector<std::size_t> cells)
-        : columns(width), kinds(std::move(legend)), cells(std::move(cells)) {
+        : columns(width), kinds(std::move(legend)), cells(std::move(cells)), revealed(this->cells.size()) {
         auto isGround = [](const Kind& kind) { return kind.role == Role::Ground; };
         if (std::count_if(kinds.begin(), kinds.end(), isGround) != 1) {
             throw std::logic_error("the legend needs exactly one colour with the role ground");
@@ -73,6 +72,14 @@ public:
     const Kind& ground() const { return kinds[groundKind]; }
     const Kind& at(Position position) const { return kinds[cells[position.y * columns + position.x]]; }
 
+    const Kind& shown(Position position) const {
+        const Kind& kind = at(position);
+        const bool concealed = kind.hidden && !revealed[position.y * columns + position.x];
+        return concealed || kind.role == Role::Waypoint ? ground() : kind;
+    }
+
+    void reveal(Position position) { revealed[position.y * columns + position.x] = true; }
+
     bool contains(Position position) const {
         return position.x >= 0 && position.y >= 0 && position.x < width() && position.y < height();
     }
@@ -83,6 +90,7 @@ private:
     int columns;
     std::vector<Kind> kinds;
     std::vector<std::size_t> cells;
+    std::vector<bool> revealed;
     std::size_t groundKind = 0;
     Entity hero{{0, 0}, {0, 0}, {"", Color(0)}};
     std::vector<Entity> wanderers;

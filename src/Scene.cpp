@@ -24,21 +24,13 @@ Role roleOf(const std::string& name) {
     return role->second;
 }
 
-Color parseColor(const std::string& text) {
-    if (text.size() != 7 || text[0] != '#' || text.find_first_not_of("0123456789abcdef", 1) != std::string::npos) {
-        throw std::runtime_error("\"" + text + "\" is not a colour like #1e3b69");
-    }
-    const unsigned long value = std::stoul(text.substr(1), nullptr, 16);
-    return {static_cast<std::uint8_t>(value >> 16), static_cast<std::uint8_t>(value >> 8), static_cast<std::uint8_t>(value)};
-}
-
 Kind kindOf(const std::string& painted, const nlohmann::json& entry) {
-    parseColor(painted);
-    Kind kind{entry.at("glyph").get<std::string>(), parseColor(entry.value("displayColor", painted)),
+    Color::parse(painted);
+    Kind kind{entry.value("glyph", ""), Color::parse(entry.value("displayColor", painted)),
               entry.value("name", ""), entry.value("description", ""),
               entry.value("walkable", false), entry.value("hidden", false),
-              roleOf(entry.value("role", "tile")), entry.value("offPath", "")};
-    if (kind.glyphs.empty()) {
+              roleOf(entry.value("role", "tile"))};
+    if (kind.glyphs.empty() && kind.role != Role::Waypoint) {
         throw std::runtime_error("glyph is empty");
     }
     return kind;

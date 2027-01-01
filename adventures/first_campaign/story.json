@@ -5,7 +5,8 @@
     "start": "path_southeast",
     "fallback": "Nothing happens.",
     "verbs": {
-        "examine": "You notice nothing special.",
+        "look": "You see nothing special.",
+        "examine": "You see nothing special.",
         "listen": "You hear nothing special.",
         "touch": "It feels just as you expected.",
         "take": "You have no use for that.",
@@ -13,14 +14,15 @@
         "climb": "You find no hold.",
         "jump": "You jump. Nothing changes.",
         "swim": "There is nowhere to swim.",
-        "go": "You wander off for a while, find nothing new and return.",
+        "go": "You cannot do that.",
         "dry": "There is nothing to dry.",
         "eat": "You cannot eat that.",
+        "open": "You cannot open that.",
         "drink": "You would rather not drink that.",
         "sink": "You are not in the water.",
         "dive": "There is nowhere to swim."
     },
-    "things": [
+    "interactables": [
         "clothes"
     ]
 }

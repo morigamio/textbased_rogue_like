@@ -1,24 +1,17 @@
 {
-    "through_west_gate": {
-        "synonyms": ["east"],
-        "verbs": { "go": { "text": "The gate is closed. There is no way through." } }
-    },
-    "through_south_gate": {
-        "synonyms": ["north"],
-        "verbs": { "go": { "text": "The gate is closed. There is no way through." } }
-    },
     "closed_gate": {
-        "synonyms": ["gate", "palisade", "wall", "fence"],
+        "references": ["gate", "palisade", "wall", "fence"],
+        "lookAt": "Heavy timber, barred from the inside. There is not even a gap to look through.",
         "verbs": {
-            "examine": { "text": "Heavy timber, barred from the inside. There is not even a gap to look through." },
             "go": { "text": "The gate is closed. There is no way through." },
+            "open": { "text": "The gate is barred from the inside." },
             "climb": { "text": "The logs are smooth and pointed at the top. There is no way over." }
         }
     },
     "dark_water": {
-        "synonyms": ["water", "lake", "darklake", "surface"],
+        "references": ["water", "lake", "darklake", "surface"],
+        "lookAt": "Black and smooth as glass. You cannot even see the bottom at the edge.",
         "verbs": {
-            "examine": { "text": "Black and smooth as glass. You cannot even see the bottom at the edge." },
             "touch": { "text": "Ice cold. The ripples die away far too quickly." },
             "jump": [
                 { "unless": "saw_shadow", "setFlag": "was_in_water", "addStatus": "Wet", "goto": "dive_1" },
@@ -38,16 +31,15 @@
         }
     },
     "stones": {
-        "synonyms": ["pebble", "rock"],
+        "references": ["pebble", "rock"],
+        "lookAt": "Flat and smooth, just right for throwing.",
         "verbs": {
-            "examine": { "text": "Flat and smooth, just right for throwing." },
             "throw": [
                 {
                     "target": "dark_water",
                     "unless": ["saw_shadow", "was_in_water"],
                     "setFlag": "saw_shadow",
-                    "text": "The stone sinks. Very faintly, a long shadow glides through the water.",
-                    "journal": "Something lives in the Darklake."
+                    "text": "The stone sinks. Very faintly, a long shadow glides through the water."
                 },
                 { "target": "dark_water", "text": "The stone sinks. The water closes over it without a sound." },
                 { "text": "The stone lands in the grass. Nothing happens." }
@@ -55,9 +47,9 @@
         }
     },
     "lake_stick": {
-        "synonyms": ["stick"],
+        "references": ["stick"],
+        "lookAt": "Dry and light. It must have broken off one of the dead trees.",
         "verbs": {
-            "examine": { "text": "Dry and light. It must have broken off one of the dead trees." },
             "throw": [
                 {
                     "target": "dark_water",
@@ -68,13 +60,13 @@
         }
     },
     "reeds": {
-        "synonyms": ["reed"],
-        "verbs": { "examine": { "text": "The reeds stand perfectly still, as if holding their breath." } }
+        "references": ["reed"],
+        "lookAt": "The reeds stand perfectly still, as if holding their breath."
     },
     "dead_tree_lake": {
-        "synonyms": ["dead tree", "tree", "trunk", "branch"],
+        "references": ["dead tree", "tree", "trunk", "branch"],
+        "lookAt": "Grey and bare. It must have drowned long ago.",
         "verbs": {
-            "examine": { "text": "Grey and bare. It must have drowned long ago." },
             "climb": {
                 "goto": "treetop",
                 "text": "You climb onto a dead tree that leans over the shore. The wood creaks, but it holds."
@@ -82,7 +74,7 @@
         }
     },
     "ground": {
-        "synonyms": ["down", "back", "grass", "shore"],
+        "references": ["down", "back", "grass", "shore"],
         "verbs": {
             "climb": { "goto": "lake", "text": "You climb back down." },
             "go": { "goto": "lake", "text": "You climb back down." },
@@ -90,38 +82,32 @@
         }
     },
     "treetop_branches": {
-        "synonyms": ["branch", "branches", "tree", "up", "higher"],
-        "verbs": {
-            "examine": { "text": "Bare and brittle. Better not to trust the thin ones." },
-            "climb": { "text": "The branches above you are too thin. You cannot get any higher." }
-        }
-    },
-    "far_shore": {
-        "synonyms": ["other side", "far side", "far end", "distance"],
-        "verbs": { "examine": { "text": "Something stands on the far shore. It is too far away to make out." } }
+        "references": ["branch", "branches", "tree", "up", "higher"],
+        "lookAt": "Bare and brittle. Better not to trust the thin ones.",
+        "verbs": { "climb": { "text": "The branches above you are too thin. You cannot get any higher." } }
     },
     "mountains": {
-        "synonyms": ["mountain", "horizon"],
-        "verbs": { "examine": { "text": "They look close, but they are far away." } }
+        "references": ["mountain", "horizon"],
+        "lookAt": "They look close, but they are far away."
     },
     "rivers": {
-        "synonyms": ["river"],
-        "verbs": { "examine": { "text": "Three rivers flow in. You cannot see one flowing out." } }
+        "references": ["river"],
+        "lookAt": "Three rivers flow in. You cannot see one flowing out."
     },
     "shore": {
-        "synonyms": ["bank"],
+        "references": ["bank"],
         "verbs": { "go": { "turns": 5, "text": "You follow the shore for a while, find nothing new and return." } }
     },
     "shadow": {
-        "verbs": { "examine": { "text": "The water lies still. But you know what you saw." } }
+        "lookAt": "The water lies still. But you know what you saw."
     },
     "crooked_post": {
-        "synonyms": ["post", "signpost", "arm"],
+        "references": ["post", "signpost", "arm"],
+        "lookAt": {
+            "setFlag": "read_signpost",
+            "text": "A signpost, old and grey from the weather. It has two arms. West: Darklake. North: Old Forest. A wooden sign lies in the grass below."
+        },
         "verbs": {
-            "examine": {
-                "setFlag": "read_signpost",
-                "text": "A signpost, old and grey from the weather. It has two arms. West: Darklake. North: Old Forest. A wooden sign lies in the grass below."
-            },
             "go": {
                 "setFlag": "read_signpost",
                 "text": "A signpost, old and grey from the weather. It has two arms. West: Darklake. North: Old Forest. A wooden sign lies in the grass below."
@@ -129,18 +115,22 @@
         }
     },
     "wooden_sign": {
-        "synonyms": ["sign"],
-        "verbs": {
-            "examine": {
-                "setFlag": "saw_sign",
-                "text": "Deep scratches run across the wood. Whatever was written here can no longer be read."
+        "references": ["sign"],
+        "lookAt": "A wooden sign, lying loose in the grass. Something was written on it once.",
+        "examine": [
+            {
+                "unless": "sign_inspected",
+                "setFlag": "sign_inspected",
+                "text": "You pick up the sign and turn it over. Deep scratches run across the wood. Whatever was written here can no longer be read. In the grass where it lay, you see an old butter knife, splinters of wood still stuck to its blade."
             },
+            "Deep scratches run across the wood. Whatever was written here can no longer be read."
+        ],
+        "verbs": {
             "take": [
                 {
-                    "unless": "lifted_sign",
-                    "setFlag": "lifted_sign",
-                    "text": "You lift the sign. Underneath lies an old butter knife, splinters of wood still stuck to its blade. Someone used it on the sign.",
-                    "journal": "Under the sign at the signpost lay an old butter knife. Someone scratched the sign with it."
+                    "unless": "sign_inspected",
+                    "setFlag": "sign_inspected",
+                    "text": "You pick up the sign and turn it over. Deep scratches run across the wood. Whatever was written here can no longer be read. In the grass where it lay, you see an old butter knife, splinters of wood still stuck to its blade."
                 },
                 { "unless": "took_knife", "text": "The old butter knife still lies where the sign was." },
                 { "text": "Nothing can be read on it any more. You leave the sign here." }
@@ -148,94 +138,64 @@
         }
     },
     "scratches": {
-        "synonyms": ["scratch"],
-        "verbs": {
-            "examine": {
-                "text": "The post is ancient. But the scratches are fresh.",
-                "journal": "Someone recently made a sign at the signpost unreadable."
-            }
-        }
-    },
-    "knife_under_sign": {
-        "synonyms": ["knife", "butter knife", "old butter knife", "blade"],
-        "verbs": {
-            "examine": { "showItem": "old_butter_knife" },
-            "take": {
-                "setFlag": "took_knife",
-                "addItem": "old_butter_knife",
-                "text": "You wipe the splinters off the blade and take the knife."
-            }
-        }
+        "references": ["scratch"],
+        "lookAt": "The post is ancient. But the scratches are fresh."
     },
     "old_bridge": {
-        "synonyms": ["bridge", "railing", "plank"],
+        "references": ["bridge", "railing", "plank"],
+        "lookAt": [
+            {
+                "unless": "saw_glimmer",
+                "setFlag": "saw_glimmer",
+                "text": "You lean over the railing. Something shimmers in the water under the bridge."
+            },
+            "Old and solid. It will outlast you."
+        ],
         "verbs": {
-            "examine": [
-                {
-                    "unless": "saw_glimmer",
-                    "setFlag": "saw_glimmer",
-                    "text": "You lean over the railing. Something shimmers in the water under the bridge."
-                },
-                { "text": "Old and solid. It will outlast you." }
-            ],
-            "go": {
-                "text": "You cross to the other side and back. To the left the woodland trail, to the right the path to the lake."
-            }
+            "go": { "goto": "bridge_fork" }
         }
     },
     "river_water": {
-        "synonyms": ["water", "river"],
+        "references": ["water", "river"],
+        "lookAt": [
+            {
+                "unless": "saw_glimmer",
+                "setFlag": "saw_glimmer",
+                "text": "Something shimmers in the water under the bridge."
+            },
+            { "if": "took_coins", "unless": "followed_coins", "text": "Something glints upstream, again and again." },
+            "Clear and shallow. You can see every stone on the ground."
+        ],
         "verbs": {
-            "examine": [
-                {
-                    "unless": "saw_glimmer",
-                    "setFlag": "saw_glimmer",
-                    "text": "Something shimmers in the water under the bridge."
-                },
-                { "if": "took_coins", "unless": "followed_coins", "text": "Something glints upstream, again and again." },
-                { "text": "Clear and shallow. You can see every stone on the ground." }
-            ],
             "take": [
                 {
                     "if": "saw_glimmer",
                     "unless": "took_coins",
                     "setFlag": "took_coins",
                     "gold": 3,
-                    "text": "You reach for the glimmer and pull out three gold coins. Upstream you spot even more. The current must have carried them here.",
-                    "journal": "The river carries gold coins. They come from further upstream."
+                    "text": "You reach for the glimmer and pull out three gold coins. Upstream you spot even more. The current must have carried them here."
                 },
                 { "text": "Clear, cold water runs through your fingers." }
             ],
             "swim": { "text": "The river is too shallow to swim." },
-            "go": [
-                {
-                    "if": "took_coins",
-                    "unless": "followed_coins",
-                    "setFlag": "followed_coins",
-                    "gold": 9,
-                    "goto": "lake",
-                    "text": "Again and again you wade into the clear water and collect nine more gold coins. The trail ends at the lake."
-                },
-                { "goto": "lake" }
-            ]
+            "go": { "goto": "lake" }
         }
     },
     "coins_under_bridge": {
-        "synonyms": ["coin", "gold", "glimmer", "shimmer", "something"],
+        "references": ["coin", "gold", "glimmer", "shimmer", "something"],
+        "lookAt": "Something golden. You would have to reach for it.",
         "verbs": {
-            "examine": { "text": "Something golden. You would have to reach for it." },
             "take": {
                 "setFlag": "took_coins",
                 "gold": 3,
-                "text": "You reach for the glimmer and pull out three gold coins. Upstream you spot even more. The current must have carried them here.",
-                "journal": "The river carries gold coins. They come from further upstream."
+                "text": "You reach for the glimmer and pull out three gold coins. Upstream you spot even more. The current must have carried them here."
             }
         }
     },
     "coin_trail": {
-        "synonyms": ["coin", "gold", "glint", "glinting", "upstream"],
+        "references": ["coin", "gold", "glint", "glinting", "upstream"],
+        "lookAt": "More coins, a whole trail of them. It leads upstream.",
         "verbs": {
-            "examine": { "text": "More coins, a whole trail of them. It leads upstream." },
             "take": {
                 "setFlag": "followed_coins",
                 "gold": 9,
@@ -251,23 +211,23 @@
         }
     },
     "depth_1": {
-        "synonyms": ["deeper", "down", "deep", "depth", "bottom"],
+        "references": ["deeper", "down", "deep", "depth", "bottom"],
         "verbs": {
-            "sink": { "goto": "dive_2", "setFlag": "saw_shadow", "journal": "Something lives in the Darklake." },
-            "dive": { "goto": "dive_2", "setFlag": "saw_shadow", "journal": "Something lives in the Darklake." },
-            "swim": { "goto": "dive_2", "setFlag": "saw_shadow", "journal": "Something lives in the Darklake." },
-            "go": { "goto": "dive_2", "setFlag": "saw_shadow", "journal": "Something lives in the Darklake." }
+            "sink": { "goto": "dive_2", "setFlag": "saw_shadow" },
+            "dive": { "goto": "dive_2", "setFlag": "saw_shadow" },
+            "swim": { "goto": "dive_2", "setFlag": "saw_shadow" },
+            "go": { "goto": "dive_2", "setFlag": "saw_shadow" }
         }
     },
     "surface_1": {
-        "synonyms": ["up", "surface", "shore", "ashore", "back", "light"],
+        "references": ["up", "surface", "shore", "ashore", "back", "light"],
         "verbs": {
             "swim": { "goto": "lake", "text": "You break the surface and swim ashore. Your clothes are dripping." },
             "go": { "goto": "lake", "text": "You break the surface and swim ashore. Your clothes are dripping." }
         }
     },
     "depth_2": {
-        "synonyms": ["deeper", "down", "deep", "depth", "bottom"],
+        "references": ["deeper", "down", "deep", "depth", "bottom"],
         "verbs": {
             "sink": { "goto": "dive_3" },
             "dive": { "goto": "dive_3" },
@@ -276,14 +236,14 @@
         }
     },
     "surface_2": {
-        "synonyms": ["up", "surface", "shore", "ashore", "back", "light"],
+        "references": ["up", "surface", "shore", "ashore", "back", "light"],
         "verbs": {
             "swim": { "goto": "lake", "text": "You swim as fast as you can. Only on land do you dare to turn around." },
             "go": { "goto": "lake", "text": "You swim as fast as you can. Only on land do you dare to turn around." }
         }
     },
     "depth_3": {
-        "synonyms": ["deeper", "down", "deep", "depth", "bottom"],
+        "references": ["deeper", "down", "deep", "depth", "bottom"],
         "verbs": {
             "sink": {
                 "text": "Darkness surrounds you. You have no strength left to reach the surface. The urge to breathe overwhelms you, water fills your lungs, and you lose consciousness.",
@@ -304,14 +264,14 @@
         }
     },
     "surface_3": {
-        "synonyms": ["up", "surface", "shore", "ashore", "back", "light"],
+        "references": ["up", "surface", "shore", "ashore", "back", "light"],
         "verbs": {
             "swim": { "goto": "lake", "text": "With your last strength you reach the surface and drag yourself ashore." },
             "go": { "goto": "lake", "text": "With your last strength you reach the surface and drag yourself ashore." }
         }
     },
     "clothes": {
-        "synonyms": ["clothing", "shirt", "trousers"],
+        "references": ["clothing", "shirt", "trousers"],
         "verbs": {
             "dry": {
                 "if": "Wet",
